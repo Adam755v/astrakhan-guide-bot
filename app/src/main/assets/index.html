@@ -74,7 +74,7 @@ let s={stage:1,turn:1,hp:12,maxHp:12,boss:16,bossMax:16,shield:0,focus:2,insight
 function show(id){document.querySelectorAll(".screen").forEach(x=>x.classList.remove("active"));$(id).classList.add("active")}
 function rand(a){return a[Math.floor(Math.random()*a.length)]}
 function startRun(){s={stage:1,turn:1,hp:12,maxHp:12,boss:16,bossMax:16,shield:0,focus:2,insight:2,wardReady:true,runes:[],revealed:false,record:s.record||0};beginStage()}
-function beginStage(){s.bossMax=12+s.stage*4;s.boss=s.bossMax;s.turn=1;s.focus=2;s.insight=2;s.wardReady=true;s.shield=0;newTurn();show("duel");say("Фамм расставляет перед тобой три запечатанных знака. Выбирай с умом.");render()}
+function beginStage(){s.bossMax=12+s.stage*4;s.boss=s.bossMax;s.turn=1;s.focus=2;s.wardReady=true;newTurn();show("duel");say("Фамм расставляет перед тобой три запечатанных знака. Выбирай с умом.");render()}
 function newTurn(){let pool=[...defs];s.runes=[];for(let i=0;i<3;i++){let ix=Math.floor(Math.random()*pool.length);s.runes.push({...pool.splice(ix,1)[0],open:false})}s.revealed=false;s.focus=Math.min(3,s.focus+1)}
 function say(t){$("log").innerHTML=t}
 function render(){
