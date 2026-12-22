@@ -2,14 +2,14 @@ plugins {
     id 'com.android.application'
 }
 android {
-    namespace 'com.agent.calculator'
+    namespace 'com.agent.gothic'
     compileSdk 35
     defaultConfig {
-        applicationId 'com.agent.calculator'
+        applicationId 'com.agent.gothic'
         minSdk 24
         targetSdk 35
         versionCode 1
-        versionName '1.0'
+        versionName '0.1.0'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
