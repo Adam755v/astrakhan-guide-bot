@@ -1,9 +1,9 @@
-name: Build Calculator APK
+name: Build PUKEY GODDESS Android
 
 on:
   push:
     branches:
-      - calculator-build
+      - gothic-elixir-duel
   workflow_dispatch:
 
 permissions:
@@ -33,7 +33,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Calculator-debug-apk
+          name: Pukey-Goddess-Android-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
