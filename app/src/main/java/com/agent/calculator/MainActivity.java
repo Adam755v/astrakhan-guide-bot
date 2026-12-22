@@ -82,7 +82,7 @@ public final class MainActivity extends Activity {
                 button.setText(key);
                 button.setTextSize(21);
                 button.setAllCaps(false);
-                button.setTypeface(Typeface.DEFAULT, Typeface.MEDIUM);
+                button.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
                 button.setTextColor("=".equals(key) ? BG : ("AC".equals(key) || "DEL".equals(key) || isOperator(key) ? ACCENT : TEXT));
                 button.setBackground(background("=".equals(key) ? ACCENT : PANEL, dp(18)));
                 button.setPadding(0, 0, 0, 0);
