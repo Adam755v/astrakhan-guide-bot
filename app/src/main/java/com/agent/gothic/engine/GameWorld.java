@@ -102,6 +102,14 @@ public final class GameWorld {
         float dx = (fx * forward + sx * side) * speed;
         float dz = (fz * forward + sz * side) * speed;
         tryMove(dx, dz);
+
+        // Famm notices the player approaching the counter and returns to idle when they leave.
+        boolean nearFamm = distance(playerX, playerZ, 7f, 2.70f) < 5.7f;
+        if (nearFamm && animator.getClip() == CharacterAnimator.Clip.IDLE) {
+            animator.play(CharacterAnimator.Clip.LISTEN);
+        } else if (!nearFamm && animator.getClip() == CharacterAnimator.Clip.LISTEN) {
+            animator.play(CharacterAnimator.Clip.IDLE);
+        }
         if (input.consumeInteract()) interact();
     }
 
