@@ -22,6 +22,11 @@
 #famm{position:absolute;right:0;bottom:0;width:min(55vw,250px);height:min(53vh,390px);pointer-events:none;transform:translateY(105%);transition:transform .35s cubic-bezier(.2,.8,.2,1);filter:drop-shadow(0 0 18px #ee5ab84a)}
 #famm.visible{transform:translateY(0)}
 #famm img{position:absolute;right:0;bottom:0;width:100%;height:100%;object-fit:contain;object-position:bottom right;animation:idle 3.2s ease-in-out infinite;mask-image:linear-gradient(to bottom,transparent 0%,black 10%,black 91%,transparent 100%)}
+#famm:before{content:"";position:absolute;z-index:2;left:26%;bottom:53%;width:50%;height:5%;border-radius:50%;background:#e8a4c4;opacity:0;pointer-events:none}
+#famm.blink:before{opacity:.82}
+#famm:after{content:"";position:absolute;z-index:3;left:44%;bottom:33%;width:9%;height:2%;border-radius:50%;background:#220c1c;opacity:0;pointer-events:none}
+#famm.talking:after{opacity:.9;animation:speak-mouth .18s ease-in-out infinite alternate}
+@keyframes speak-mouth{from{height:1%;transform:scaleX(.65)}to{height:4%;transform:scaleX(1.12)}}
 #famm.talking img{animation:talk .22s ease-in-out infinite alternate}
 @keyframes idle{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-5px) rotate(-.6deg)}}
 @keyframes talk{from{transform:translateY(0) rotate(-.5deg)}to{transform:translateY(-3px) rotate(.6deg)}}
@@ -199,6 +204,8 @@ function step(dt){
  if(keys.d||keys.ArrowRight||held.right)player.a+=rot;
 }
 let last=0;
+function blinkLoop(){if(!$("speech").classList.contains("show")){$("famm").classList.add("blink");setTimeout(()=>$("famm").classList.remove("blink"),130)}setTimeout(blinkLoop,3200+Math.random()*2400)}
+setTimeout(blinkLoop,2600);
 function frame(t){const dt=Math.min(.04,(t-last)/1000||.016);last=t;step(dt);castWalls();drawObjects();drawMini();updatePrompt();requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 function bindHold(id,key){const b=$(id);b.addEventListener("pointerdown",e=>{e.preventDefault();held[key]=1;b.setPointerCapture(e.pointerId)});["pointerup","pointercancel","lostpointercapture"].forEach(ev=>b.addEventListener(ev,()=>held[key]=0))}
