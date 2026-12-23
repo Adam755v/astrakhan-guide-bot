@@ -219,20 +219,28 @@ public final class LayeredCharacterRig {
             List<KeyFrame> frames = new ArrayList<>();
             int defaultStep = Math.max(16, animationJson.optInt("frameDurationMs", 100));
             int lastAt = 0;
+            Map<String, LayerState> lastKnownStates = new HashMap<>();
             for (int i = 0; i < frameJson.length(); i++) {
                 JSONObject frame = frameJson.optJSONObject(i);
                 if (frame == null) continue;
                 int at = Math.max(0, frame.optInt("atMs", i * defaultStep));
-                Map<String, LayerState> states = new HashMap<>();
                 JSONObject stateJson = frame.optJSONObject("layers");
                 if (stateJson != null) {
                     for (LayerDef layer : layers) {
                         JSONObject override = stateJson.optJSONObject(layer.id);
                         if (override != null) {
-                            LayerState state = applyOverrides(layer.base, override);
-                            if (validState(state, atlasWidth, atlasHeight)) states.put(layer.id, state);
+                            LayerState previous = lastKnownStates.getOrDefault(layer.id, layer.base);
+                            LayerState state = applyOverrides(previous, override);
+                            if (validState(state, atlasWidth, atlasHeight)) {
+                                lastKnownStates.put(layer.id, state);
+                            }
                         }
                     }
+                }
+                // A layer with no frame at this timestamp keeps its last known pose and atlas frame.
+                Map<String, LayerState> states = new HashMap<>();
+                for (Map.Entry<String, LayerState> entry : lastKnownStates.entrySet()) {
+                    states.put(entry.getKey(), entry.getValue().copy());
                 }
                 frames.add(new KeyFrame(at, states));
                 lastAt = Math.max(lastAt, at);
@@ -329,7 +337,11 @@ public final class LayeredCharacterRig {
         int previousAt = previous.atMs;
         boolean wrap = selected.loop && next == previous
                 && selected.frames.size() > 1 && time >= previous.atMs;
-        if (wrap) nextAt = selected.durationMs;
+        if (wrap) {
+            // Interpolate the final pose back to the first pose across the loop boundary.
+            next = selected.frames.get(0);
+            nextAt = selected.durationMs;
+        }
         if (next != previous && nextAt <= previousAt) nextAt = previousAt + 1;
         float t = next == previous && !wrap ? 0f
                 : clamp01((float)(time - previousAt) / Math.max(1, nextAt - previousAt));

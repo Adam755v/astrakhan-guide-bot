@@ -2,7 +2,7 @@
 
 A first-person fantasy exploration game built in Java and OpenGL ES 2.0. Rendering, input, character state, dialogue, puzzle logic and save data run natively on Android. There is no WebView or browser game layer.
 
-## Native engine (v0.18.0)
+## Native engine (v0.18.1)
 
 - First-person 3D lounge, native touch controls, collision, dialogue and local save state.
 - Famm world-space character sprite, still fallback, and optional atlas flipbook.
@@ -38,7 +38,7 @@ The packer crops transparent margins while preserving position on the full canva
 
 Honest artwork status: the repository contains the supplied still Famm portrait, not a complete set of separately layered animation frames. The renderer and packer are implemented and the old portrait remains the fallback. Actual frame-by-frame movement appears after real transparent layer frames are supplied.
 
-## Character gallery (v0.18.0)
+## Character gallery (v0.18.1)
 
 - Native gallery with multi-select image import, category filters and fullscreen view.
 - Long-press imported items to edit title, artist, source, category and permission note.
@@ -47,4 +47,7 @@ Honest artwork status: the repository contains the supplied still Famm portrait,
 
 ## Build
 
-GitHub Actions runs gradle clean assembleDebug with Java 17 and Android SDK 35. The debug artifact is named Pandemonium-Native-Android-debug-v0.18.0.
+GitHub Actions runs gradle clean assembleDebug with Java 17 and Android SDK 35. The debug artifact is named Pandemonium-Native-Android-debug-v0.18.1.
+
+
+Timeline refinement (v0.18.1): absent layer entries now hold the previous valid frame/transform, and looping clips interpolate from their last keyframe back to the first.
