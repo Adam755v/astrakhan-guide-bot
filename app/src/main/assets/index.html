@@ -70,20 +70,34 @@
 #helpbox{max-width:400px;padding:20px;border:1px solid #d86cab;border-radius:16px;background:#21132c;font:12px/1.55 system-ui;color:#e8d4ed}
 #helpbox h2{font:24px Georgia;color:#ffb5dc;margin:0 0 8px}
 #helpbox button{float:right;margin-top:12px;border:1px solid #d86cab;border-radius:9px;background:#52204c;color:#fff;padding:9px 16px}
+
+#quick{position:absolute;left:12px;top:66px;display:flex;gap:5px;pointer-events:auto;z-index:2}
+#quick button{border:1px solid #b66ca477;border-radius:9px;padding:7px 8px;background:#170d22e8;color:#f5d6ec;font:700 8px system-ui;letter-spacing:.08em}
+#journal{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:20px;background:#05020bdd;z-index:8}
+#journal.open{display:flex}
+#journalbox{width:min(440px,100%);max-height:80vh;overflow:auto;padding:20px;border:1px solid #d88ac2;border-radius:16px;background:linear-gradient(145deg,#321c3d,#160e20);box-shadow:0 12px 40px #000b}
+#journalbox h2{color:#ffd2eb;font:25px Georgia;margin:7px 0 14px}
+#journalText{font:12px/1.6 system-ui;color:#e5d1e8}
+#journalText b{color:#ffc0e4}
+#journalbox button{float:right;margin-top:16px;border:1px solid #c975ad;border-radius:9px;background:#52234d;color:#fff;padding:9px 16px;font:700 10px system-ui}
+.cover.avatar-mount{width:min(65vw,270px);height:min(36vh,255px);border:1px solid #db75af8a;border-radius:15px;box-shadow:0 0 35px #e743a53f;margin:0 auto 22px;background:radial-gradient(ellipse at 50% 30%,#492b57,#140b1e);overflow:hidden}
+#helpbox{max-height:80vh;overflow:auto}
 @media(min-width:700px){#bottom{left:24px;right:24px}#speech{left:24px;right:24px;max-width:600px}#hostess{width:260px}}
 </style></head>
 <body>
 <canvas id="view"></canvas><div id="vignette"></div>
 <div id="top"><div class="brand">✦ PANDÆMONIUM · EXPLORATION ✦</div><div class="objective" id="objective">Найди три фрагмента старой печати</div></div>
 <canvas id="minimap" width="212" height="160"></canvas>
-<div id="inventory">ПЕЧАТИ: <b id="count">0 / 3</b></div><div id="prompt"></div><div id="toast"></div>
+<div id="inventory">ПЕЧАТИ: <b id="count">0 / 3</b></div>
+<div id="quick"><button id="journalBtn">ЖУРНАЛ</button><button id="audioBtn">ЗВУК: ВЫКЛ</button><button id="saveBtn">СОХРАНИТЬ</button></div><div id="prompt"></div><div id="toast"></div>
 <div id="hostess"><div class="avatar-mount"></div></div>
 <div id="speech"><div id="speaker">Нокса Вейл</div><div id="line">Ты всё-таки пришёл.</div><button id="next">ПРОДОЛЖИТЬ ›</button></div>
 <div id="bottom"><div id="status">Ты находишься в <b>Пандемониуме</b>.<br>Осмотрись. Нажми E возле предмета.</div><div id="controls">
 <button class="ctrl" id="up">▲</button><button class="ctrl" id="left">◀</button><button class="ctrl" id="down">▼</button><button class="ctrl" id="right">▶</button></div></div>
 <button id="interact">E<br>ОСМОТРЕТЬ</button>
-<div id="menu"><div class="sub">A GOTHIC FANTASY ADVENTURE</div><h1>VEIL BAR<span>PANDÆMONIUM</span></h1><div class="sub">THE PANDÆMONIUM</div><div class="avatar-mount"></div><button class="action" id="start">ВОЙТИ В БАР</button><button class="action" id="rules" style="background:linear-gradient(120deg,#382447,#21132c)">КАК ИГРАТЬ</button><div class="note">Исследуй трёхмерный бар, находи забытые реликвии и разговаривай с Нокса. Управление: кнопки на экране или WASD. Перетаскивай экран, чтобы осмотреться.</div></div>
+<div id="menu"><div class="sub">A GOTHIC FANTASY ADVENTURE</div><h1>VEIL BAR<span>PANDÆMONIUM</span></h1><div class="sub">THE PANDÆMONIUM</div><div class="cover avatar-mount"></div><button class="action" id="start">ВОЙТИ В БАР</button><button class="action" id="rules" style="background:linear-gradient(120deg,#382447,#21132c)">КАК ИГРАТЬ</button><div class="note">Исследуй трёхмерный бар, находи забытые реликвии и разговаривай с Нокса. Управление: кнопки на экране или WASD. Перетаскивай экран, чтобы осмотреться.</div></div>
 <div id="help"><div id="helpbox"><h2>Пандемониум</h2>Перед тобой небольшой фрагмент бара в псевдо-3D от первого лица. Исследуй комнаты, подходи к предметам и нажимай E. Собери три фрагмента печати, найди зеркало и поговори с Нокса. Управление: ▲/▼ — движение, ◀/▶ — поворот; свайп по экрану — обзор; на ПК — WASD и E.<br><button id="closeHelp">ПОНЯТНО</button></div></div>
+<div id="journal"><div id="journalbox"><div class="eyebrow">PANDÆMONIUM ARCHIVE</div><h2>Журнал путешественника</h2><div id="journalText"></div><button id="closeJournal">ЗАКРЫТЬ</button></div></div>
 <script>const $=id=>document.getElementById(id);
 const avatarMarkup="<svg class=\"avatar\" viewBox=\"0 0 300 430\" role=\"img\" aria-label=\"Нокса Вейл, хозяйка бара\">\n<defs>\n <linearGradient id=\"hairA\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop stop-color=\"#b58be4\"/><stop offset=\".48\" stop-color=\"#57366f\"/><stop offset=\"1\" stop-color=\"#21152f\"/></linearGradient>\n <linearGradient id=\"coatA\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop stop-color=\"#40304e\"/><stop offset=\"1\" stop-color=\"#171420\"/></linearGradient>\n <linearGradient id=\"skinA\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop stop-color=\"#ffe4e5\"/><stop offset=\"1\" stop-color=\"#d89fb9\"/></linearGradient>\n</defs>\n<g class=\"back-hair\">\n <path d=\"M75 143Q35 105 53 53Q77 3 151 13Q236 3 252 63Q273 121 226 185L248 320Q213 361 174 318L122 352Q68 326 58 266Z\" fill=\"url(#hairA)\" stroke=\"#d7a8ea\" stroke-width=\"4\"/>\n <path d=\"M79 91Q45 143 59 248L38 317Q90 355 112 282L115 130Z\" fill=\"#362347\"/>\n <path d=\"M221 86Q260 142 238 249L265 312Q220 357 191 282L189 126Z\" fill=\"#2c1d3d\"/>\n</g>\n<g class=\"body\">\n <path d=\"M86 260Q61 276 38 346L56 371Q91 363 113 316L125 292Z\" fill=\"#392946\" stroke=\"#ad82bd\" stroke-width=\"3\"/>\n <path d=\"M215 260Q241 281 263 346L246 371Q210 363 187 316L176 292Z\" fill=\"#392946\" stroke=\"#ad82bd\" stroke-width=\"3\"/>\n <path d=\"M113 237Q84 253 78 315L62 430H238L222 315Q214 252 187 237Z\" fill=\"url(#coatA)\" stroke=\"#b48ac4\" stroke-width=\"4\"/>\n <path d=\"M122 243L150 281L179 243L191 337H109Z\" fill=\"#f3dbe8\"/>\n <path d=\"M150 274L137 318L150 333L163 318Z\" fill=\"#8f4c88\"/>\n <path d=\"M150 287L143 300L150 313L157 300Z\" fill=\"#f4c0dc\"/>\n <path d=\"M94 331Q150 349 206 331L217 430H83Z\" fill=\"#1e1828\" stroke=\"#765586\" stroke-width=\"3\"/>\n <path d=\"M96 357H204M91 388H209\" stroke=\"#b78cc8\" stroke-width=\"2\" opacity=\".8\"/>\n <circle cx=\"150\" cy=\"374\" r=\"5\" fill=\"#e9c5e1\"/><circle cx=\"150\" cy=\"403\" r=\"5\" fill=\"#e9c5e1\"/>\n <path d=\"M76 302L59 346M224 302L241 346\" stroke=\"#d2a8d7\" stroke-width=\"5\"/>\n <path d=\"M108 244L150 269L192 244\" fill=\"none\" stroke=\"#f6e8f4\" stroke-width=\"5\"/>\n</g>\n<g class=\"arms\">\n <g class=\"arm-left\"><path d=\"M85 269Q57 284 47 328L27 343Q18 354 27 367Q41 380 55 363L89 346Q113 306 113 281Z\" fill=\"#40304e\" stroke=\"#bd95d0\" stroke-width=\"4\"/><path d=\"M28 348Q11 355 17 371Q25 388 45 379L58 364Q49 350 28 348Z\" fill=\"url(#skinA)\" stroke=\"#a8759c\" stroke-width=\"2\"/></g>\n <g class=\"arm-right\"><path d=\"M215 269Q243 284 253 328L273 343Q282 354 273 367Q259 380 245 363L211 346Q187 306 187 281Z\" fill=\"#40304e\" stroke=\"#bd95d0\" stroke-width=\"4\"/><path d=\"M272 348Q289 355 283 371Q275 388 255 379L242 364Q251 350 272 348Z\" fill=\"url(#skinA)\" stroke=\"#a8759c\" stroke-width=\"2\"/></g>\n</g>\n<g class=\"head\">\n <ellipse cx=\"150\" cy=\"157\" rx=\"73\" ry=\"87\" fill=\"url(#skinA)\" stroke=\"#9e719d\" stroke-width=\"3\"/>\n <path d=\"M78 132Q70 58 138 43Q208 27 226 94Q205 74 188 77Q153 83 139 63Q127 92 78 132Z\" fill=\"url(#hairA)\" stroke=\"#c9a1df\" stroke-width=\"3\"/>\n <path d=\"M86 112Q100 69 135 64Q119 105 119 141L94 185Q74 160 86 112Z\" fill=\"#76508d\"/>\n <path d=\"M214 111Q203 76 170 61Q191 101 184 142L205 184Q228 155 214 111Z\" fill=\"#4a315f\"/>\n <path d=\"M120 144Q133 134 144 144\" fill=\"none\" stroke=\"#6b456c\" stroke-width=\"4\" stroke-linecap=\"round\"/>\n <path d=\"M164 144Q177 134 190 144\" fill=\"none\" stroke=\"#6b456c\" stroke-width=\"4\" stroke-linecap=\"round\"/>\n <g class=\"eyes\">\n  <ellipse cx=\"128\" cy=\"161\" rx=\"15\" ry=\"20\" fill=\"#fff5f5\"/><ellipse cx=\"177\" cy=\"161\" rx=\"15\" ry=\"20\" fill=\"#fff5f5\"/>\n  <ellipse cx=\"130\" cy=\"163\" rx=\"8\" ry=\"13\" fill=\"#45bdb6\"/><ellipse cx=\"179\" cy=\"163\" rx=\"8\" ry=\"13\" fill=\"#df75ba\"/>\n  <circle cx=\"132\" cy=\"163\" r=\"4\" fill=\"#21162b\"/><circle cx=\"181\" cy=\"163\" r=\"4\" fill=\"#21162b\"/>\n  <circle cx=\"134\" cy=\"157\" r=\"3\" fill=\"#fff\"/><circle cx=\"183\" cy=\"157\" r=\"3\" fill=\"#fff\"/>\n  <path class=\"lid\" d=\"M111 161Q128 137 145 161Q128 181 111 161ZM160 161Q177 137 194 161Q177 181 160 161Z\" fill=\"#c68eae\"/>\n </g>\n <path d=\"M149 170L145 181L152 182\" fill=\"none\" stroke=\"#bd819d\" stroke-width=\"2\" stroke-linecap=\"round\"/>\n <g class=\"mouth\">\n  <path class=\"mouth-closed\" d=\"M135 197Q150 207 165 197\" fill=\"none\" stroke=\"#8f4e74\" stroke-width=\"3\" stroke-linecap=\"round\"/>\n  <ellipse class=\"mouth-open\" cx=\"150\" cy=\"199\" rx=\"8\" ry=\"10\" fill=\"#71334f\"/>\n  <path class=\"mouth-smile\" d=\"M132 194Q150 214 169 194\" fill=\"none\" stroke=\"#8f4e74\" stroke-width=\"4\" stroke-linecap=\"round\"/>\n </g>\n <path d=\"M83 183Q65 174 70 154Q74 139 89 144\" fill=\"none\" stroke=\"#91618c\" stroke-width=\"8\"/>\n <path d=\"M215 183Q235 172 230 151Q226 138 212 144\" fill=\"none\" stroke=\"#91618c\" stroke-width=\"8\"/>\n <path d=\"M89 212Q101 245 130 249Q165 260 195 225L212 171Q219 109 197 79Q200 127 182 139Q161 149 155 112Q143 150 113 144Q98 139 95 120Q79 170 89 212Z\" fill=\"url(#hairA)\" stroke=\"#cda7df\" stroke-width=\"3\"/>\n <path d=\"M144 57Q133 93 147 130Q157 102 172 79\" fill=\"none\" stroke=\"#e1c4ef\" stroke-width=\"6\" stroke-linecap=\"round\"/>\n <path d=\"M184 84L197 67L204 90Z\" fill=\"#d9bce9\"/><circle cx=\"196\" cy=\"83\" r=\"4\" fill=\"#f4d8ff\"/>\n <path d=\"M109 225Q126 242 150 241Q175 243 192 221\" fill=\"none\" stroke=\"#a26f9d\" stroke-width=\"3\"/>\n</g>\n<g class=\"sparkles\" fill=\"#f7c7ec\"><path d=\"M44 111L48 122L59 126L48 130L44 141L40 130L29 126L40 122Z\"/><path d=\"M248 188L251 196L259 199L251 202L248 210L245 202L237 199L245 196Z\"/></g>\n</svg>";
 document.querySelectorAll('.avatar-mount').forEach(el=>el.innerHTML=avatarMarkup);
@@ -91,10 +105,10 @@ const canvas=$("view");
 const gl=canvas.getContext("webgl",{antialias:true,alpha:false});
 const MAP=[
 "11111111111111111111","10000000000000000001","10111000001000111001",
-"10001000001000001001","10001000000000001001","10000000000000000001",
+"10001000001000001001","10001000000000000001","10000000000000000001",
 "11101111011110111011","10000000000000000001","10001110001110001101",
 "10000000000000000001","10001000111000100001","10000000000000000001",
-"11111111111111111111"];
+"11111111111111111111"].map(row=>row.padEnd(24,"1").split(""));
 const player={x:12.3,z:10.2,yaw:-Math.PI/2};
 const objects=[
 {id:"hostess",x:6.5,z:2.4,type:"hostess",label:"Нокса Вейл",taken:false},
@@ -104,12 +118,15 @@ const objects=[
 {id:"mirror",x:17.2,z:2.4,type:"mirror",label:"Зеркало",taken:false},
 {id:"music",x:12.5,z:5.5,type:"music",label:"Музыкальная шкатулка",taken:false},
 {id:"book",x:3.5,z:10.5,type:"book",label:"Старая книга",taken:false},
-{id:"door",x:17.2,z:6.5,type:"door",label:"Запечатанная дверь",taken:false}
+{id:"door",x:17.2,z:6.5,type:"door",label:"Запечатанная дверь",taken:false},
+{id:"painting",x:21.5,z:5.5,type:"painting",label:"Картина в потайной комнате",taken:false,enabled:false},
+{id:"memory",x:22.0,z:7.0,type:"memory",label:"Осколок памяти",taken:false,enabled:false},
+{id:"soul",x:21.5,z:6.2,type:"soul",label:"Застрявший огонёк",taken:false,enabled:false}
 ];
-let held={forward:0,back:0,left:0,right:0},keys={},inventory=new Set(),dialogue=[],dialogueIndex=0,dialogueCallback=null,toastTimer=0,frameTime=0;
+let held={forward:0,back:0,left:0,right:0,sprint:0},keys={},inventory=new Set(),dialogue=[],dialogueIndex=0,dialogueCallback=null,toastTimer=0,frameTime=0,secretUnlocked=false,walking=0,lastFootstep=0,audioOn=false,audioContext=null,endingUnlocked=false;
 
 function wallAt(x,z){const ix=Math.floor(x),iz=Math.floor(z);return iz<0||iz>=MAP.length||ix<0||ix>=MAP[0].length||MAP[iz][ix]!=="0"}
-function obstacleAt(x,z){const boxes=[{x:6.5,z:4.15,w:5.6,d:1.0},{x:12.5,z:5.5,w:1.3,d:1.3},{x:3.5,z:10.5,w:.8,d:.8}];return boxes.some(b=>Math.abs(x-b.x)<b.w/2+.18&&Math.abs(z-b.z)<b.d/2+.18)}
+function obstacleAt(x,z){const boxes=[{x:6.5,z:4.15,w:5.6,d:1.0},{x:12.5,z:5.5,w:1.3,d:1.3},{x:3.5,z:10.5,w:.8,d:.8}];return boxes.some(b=>Math.abs(x-b.x)<b.w/2+.18&&Math.abs(z-b.z)<b.d/2+.18)||(!secretUnlocked&&Math.abs(x-17.2)<.55&&Math.abs(z-6.5)<.65)}
 function blocked(x,z){return wallAt(x,z)||obstacleAt(x,z)}
 function compile(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s}
 let program=null,buffer=null,vertexCount=0,vertices=[];
@@ -135,9 +152,10 @@ function octa(x,y,z,r,color){const t=[x,y+r,z],b=[x,y-r,z],p=[[x+r,y,z],[x,y,z+r
 function buildScene(){
  vertices=[];
  // stone floor and ceiling
- box(10,-.18,6.5,20,.36,13,"#20162a","#39243c");
- box(10,4.05,6.5,20,.22,13,"#1b1123","#24132a");
- for(let z=0;z<13;z++)for(let x=0;x<20;x++){
+ const mapW=MAP[0].length,mapH=MAP.length;
+ box(mapW/2,-.18,mapH/2,mapW,.36,mapH,"#20162a","#39243c");
+ box(mapW/2,4.05,mapH/2,mapW,.22,mapH,"#1b1123","#24132a");
+ for(let z=0;z<mapH;z++)for(let x=0;x<MAP[z].length;x++){
    if(MAP[z][x]!=="0"){
      const tone=((x*7+z*13)%5);
      const wall=["#33223a","#38243e","#2e1d35","#40243d","#30203a"][tone];
@@ -185,9 +203,18 @@ function buildScene(){
  }
  const mu=get("music");if(!mu.taken){box(mu.x,.98,mu.z,.62,.34,.52,"#54314f","#d281b7");box(mu.x,1.18,mu.z,.42,.07,.35,"#d18bb5")}
  const book=get("book");if(!book.taken){box(book.x,.9,book.z,.62,.13,.46,"#783654","#e78bb8");box(book.x,.99,book.z,.55,.035,.40,"#d9b5b4")}
- const door=get("door");if(!door.taken){box(door.x,1.8,door.z,.18,3.6,1.3,"#693755","#be72a4");box(door.x-.16,1.75,door.z,.12,3.1,1.05,"#28152e","#543158")}
+ const door=get("door");if(!secretUnlocked){box(door.x,1.8,door.z,.18,3.6,1.3,"#693755","#be72a4");box(door.x-.16,1.75,door.z,.12,3.1,1.05,"#28152e","#543158")}else{box(door.x-.38,1.7,door.z,.12,3.2,.95,"#69415f","#c27da8");box(door.x+.38,1.7,door.z,.12,3.2,.95,"#69415f","#c27da8")}
  // small candle lights on side tables
  for(const [x,z] of [[8.9,8.5],[2.5,5.7],[15.2,9.2]]){box(x,.62,z,.22,.28,.22,"#68405f","#d49aba");box(x,.82,z,.06,.22,.06,"#ffc5df","#fff0f8")}
+ if(secretUnlocked){
+   box(21.5,.9,4.8,2.1,.16,.5,"#49314e","#95678f");
+   for(let x=20.8;x<=22.2;x+=.35)box(x,1.75,4.95,.08,1.45,.08,"#89618a","#d69ac8");
+   box(22.7,1.45,6.1,.18,2.5,1.8,"#49304f","#a66b9a");
+   box(22.58,1.45,6.1,.08,2.1,1.5,"#201426","#6a4378");
+   const p=get("painting");if(p&&!p.taken){box(p.x,1.65,p.z,.12,1.35,.95,"#69435f","#d198bc");box(p.x-.08,1.65,p.z,.06,1.1,.72,"#c18da9","#f3c7df");}
+   const mm=get("memory");if(mm&&!mm.taken){box(mm.x,.28,mm.z,.4,.12,.4,"#533b65","#a778cf");octa(mm.x,.53,mm.z,.2,"#bca2ff")}
+   const so=get("soul");if(so&&!so.taken){octa(so.x,.75,so.z,.28,"#83dfdb");}
+ }
  if(gl&&buffer){gl.bindBuffer(gl.ARRAY_BUFFER,buffer);vertexCount=vertices.length/6}
 }
 buildScene();
@@ -199,7 +226,7 @@ function norm(a){const l=Math.hypot(...a)||1;return a.map(v=>v/l)}
 function cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]}
 function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]}
 function viewMatrix(){
- const eye=[player.x,1.58,player.z],target=[player.x+Math.cos(player.yaw),1.58,player.z+Math.sin(player.yaw)],up=[0,1,0];
+ const bob=Math.sin(frameTime*10)*.045*walking;const eye=[player.x,1.58+bob,player.z],target=[player.x+Math.cos(player.yaw),1.58+bob,player.z+Math.sin(player.yaw)],up=[0,1,0];
  const z=norm([eye[0]-target[0],eye[1]-target[1],eye[2]-target[2]]),x=norm(cross(up,z)),y=cross(z,x);
  return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,eye),-dot(y,eye),-dot(z,eye),1]);
 }
@@ -219,32 +246,39 @@ function render3D(){
 }
 function move(dx,dz){const nx=player.x+dx,nz=player.z+dz;if(!blocked(nx,player.z))player.x=nx;if(!blocked(player.x,nz))player.z=nz}
 function step(dt){
- const speed=2.65*dt,rot=2.0*dt;
- if(keys.w||keys.ArrowUp||held.forward)move(Math.cos(player.yaw)*speed,Math.sin(player.yaw)*speed);
- if(keys.s||keys.ArrowDown||held.back)move(-Math.cos(player.yaw)*speed,-Math.sin(player.yaw)*speed);
+ const sprint=!!(keys.Shift||held.sprint),speed=(sprint?3.75:2.55)*dt,rot=2.0*dt;
+ let moving=false;
+ if(keys.w||keys.ArrowUp||held.forward){move(Math.cos(player.yaw)*speed,Math.sin(player.yaw)*speed);moving=true}
+ if(keys.s||keys.ArrowDown||held.back){move(-Math.cos(player.yaw)*speed,-Math.sin(player.yaw)*speed);moving=true}
  if(keys.a||keys.ArrowLeft||held.left)player.yaw-=rot;
  if(keys.d||keys.ArrowRight||held.right)player.yaw+=rot;
+ walking=moving?Math.min(1,walking+dt*5):Math.max(0,walking-dt*5);
+ if(moving&&audioOn&&frameTime-lastFootstep>(sprint?.26:.42)){lastFootstep=frameTime;playTone(sprint?105:82,.045,.018)}
 }
 function drawMini(){
  const c=$("minimap"),g=c.getContext("2d");g.clearRect(0,0,c.width,c.height);const sx=c.width/MAP[0].length,sz=c.height/MAP.length;
  MAP.forEach((row,z)=>[...row].forEach((v,x)=>{g.fillStyle=v==="0"?"#22132c":"#65405e";g.fillRect(x*sx,z*sz,sx-1,sz-1)}));
- objects.filter(o=>!o.taken).forEach(o=>{g.fillStyle=o.type==="hostess"?"#ff76bf":"#e4c49d";g.beginPath();g.arc(o.x*sx,o.z*sz,3,0,Math.PI*2);g.fill()});
+ objects.filter(o=>!o.taken&&o.enabled!==false).forEach(o=>{g.fillStyle=o.type==="hostess"?"#ff76bf":"#e4c49d";g.beginPath();g.arc(o.x*sx,o.z*sz,3,0,Math.PI*2);g.fill()});
  g.fillStyle="#fff";g.beginPath();g.arc(player.x*sx,player.z*sz,4,0,Math.PI*2);g.fill();g.strokeStyle="#fff";g.beginPath();g.moveTo(player.x*sx,player.z*sz);g.lineTo((player.x+Math.cos(player.yaw)*.9)*sx,(player.z+Math.sin(player.yaw)*.9)*sz);g.stroke();
 }
-function nearest(){let best=null,bd=Infinity;objects.forEach(o=>{if(o.taken)return;const d=Math.hypot(o.x-player.x,o.z-player.z),limit=o.id==="hostess"?3.6:2.15;if(d<limit&&d<bd){bd=d;best=o}});return best}
+function nearest(){let best=null,bd=Infinity;objects.forEach(o=>{if(o.taken||o.enabled===false)return;const d=Math.hypot(o.x-player.x,o.z-player.z),limit=o.id==="hostess"?3.6:2.15;if(d<limit&&d<bd){bd=d;best=o}});return best}
 function updatePrompt(){const o=nearest();$("prompt").style.opacity=o?"1":"0";$("prompt").textContent=o?"E · "+o.label:"";$("interact").style.display=o?"block":"none";const f=objects[0],near=Math.hypot(f.x-player.x,f.z-player.z)<5.4;$("hostess").classList.toggle("visible",near)}
 function toast(t){$("toast").textContent=t;$("toast").classList.add("on");clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").classList.remove("on"),2100)}
-function showSpeech(lines,done){dialogue=lines;dialogueIndex=0;dialogueCallback=done||null;$("speech").classList.add("show");$("speaker").textContent="Нокса Вейл";$("line").textContent=dialogue[0];$("hostess").classList.add("talking")}
-function nextLine(){dialogueIndex++;if(dialogueIndex>=dialogue.length){$("speech").classList.remove("show");$("hostess").classList.remove("talking");const cb=dialogueCallback;dialogueCallback=null;if(cb)cb();return}$("line").textContent=dialogue[dialogueIndex]}
+function setMood(mood="idle"){document.querySelectorAll(".avatar").forEach(a=>{a.classList.remove("mood-happy","mood-surprised","mood-angry");if(mood!=="idle"&&mood!=="talk")a.classList.add("mood-"+mood)})}
+function showSpeech(lines,done,mood="talk"){dialogue=lines;dialogueIndex=0;dialogueCallback=done||null;$("speech").classList.add("show");$("speaker").textContent="Нокса Вейл";$("line").textContent=dialogue[0];$("hostess").classList.add("talking");setMood(mood)}
+function nextLine(){dialogueIndex++;if(dialogueIndex>=dialogue.length){$("speech").classList.remove("show");$("hostess").classList.remove("talking");setMood("idle");const cb=dialogueCallback;dialogueCallback=null;if(cb)cb();return}$("line").textContent=dialogue[dialogueIndex]}
 $("next").onclick=nextLine;
 function interact(){
  const o=nearest();if(!o)return;
- if(o.id==="hostess"){showSpeech(["«О, новый гость. Любишь тайны?»","«Только не трогай всё подряд. Хотя… кое-что здесь давно ждёт своего часа.»","«Найди три фрагмента печати. Тогда откроется потайная комната.»"]);return}
- if(o.type==="sigil"){o.taken=true;inventory.add(o.id);$("count").textContent=inventory.size+" / 3";buildScene();toast("Найден фрагмент старой печати · "+inventory.size+"/3");$("status").innerHTML="Ты подобрал <b>фрагмент печати</b>.<br>Осталось найти: "+(3-inventory.size);if(inventory.size===3){$("objective").textContent="Отнеси печать к зеркалу";toast("Все три фрагмента собраны. Найди зеркало!")}return}
- if(o.id==="mirror"){if(inventory.size<3){showSpeech(["«Зеркало не откроется без трёх фрагментов.»","«Попробуй поискать их в дальних комнатах.»"])}else{o.taken=true;buildScene();showSpeech(["Отражение в зеркале начинает дрожать…","«Хм. Похоже, ты не так прост, как я думала.»","За зеркалом проступает очертание скрытого прохода."],()=>{toast("Скрытый проход открыт — первая зона исследована.");$("objective").textContent="Исследование завершено · поговори с Нокса";$("status").innerHTML="<b>Скрытый проход открыт.</b><br>Вернись к Нокса."})}return}
- if(o.id==="music"){o.taken=true;buildScene();showSpeech(["Из музыкальной шкатулки доносится тихая мелодия.","«Эту штуку я нашла здесь очень давно. Иногда она играет сама по себе…»"]);return}
- if(o.id==="book"){o.taken=true;buildScene();toast("На полях книги: «Не всякая дверь ведёт наружу»");$("status").innerHTML="На полях книги написано: <b>«Не всякая дверь ведёт наружу»</b>.";return}
- if(o.id==="door"){toast(inventory.size===3?"Замок отзывается на печать.":"Дверь запечатана. Нужны три фрагмента.")}
+ if(o.id==="hostess"){showSpeech(["«О, новый гость. Любишь тайны?»","«В баре остались фрагменты старой печати. Их не собрать без внимательности.»","«Найди три фрагмента, затем загляни в зеркало у дальней стены.»"],null,"happy");return}
+ if(o.type==="sigil"){o.taken=true;inventory.add(o.id);$("count").textContent=inventory.size+" / 3";buildScene();playTone(760,.1,.04);toast("Найден фрагмент печати · "+inventory.size+"/3");$("status").innerHTML="Ты подобрал <b>фрагмент печати</b>.<br>Осталось найти: "+(3-inventory.size);if(inventory.size===3){$("objective").textContent="Отнеси печать к зеркалу";showSpeech(["«Три фрагмента… Значит, зеркало снова проснётся.»"],null,"surprised")}saveGame();updateJournal();return}
+ if(o.id==="mirror"){if(inventory.size<3){showSpeech(["«Зеркало пока молчит.»","«Ему нужны все три фрагмента печати.»"],null,"angry")}else{o.taken=true;openSecretRoom();playTone(880,.3,.04);showSpeech(["Серебряная поверхность зеркала покрывается светящимися линиями.","«Вот и всё. Проход был здесь всё это время.»","«Только не удивляйся тому, что найдёшь за дверью.»"],()=>{toast("Потайная комната открыта.");$("objective").textContent="Исследуй потайную комнату";$("status").innerHTML="<b>Потайная комната открыта.</b><br>Найди картину и осколок памяти."},"surprised");saveGame()}return}
+ if(o.id==="music"){o.taken=true;buildScene();playTone(523,.25,.03);showSpeech(["Музыкальная шкатулка играет короткую, незнакомую мелодию.","«Кажется, она принадлежала прежней хозяйке бара.»"],null,"happy");saveGame();return}
+ if(o.id==="book"){o.taken=true;buildScene();toast("На полях книги: «Память не исчезает — она прячется»");$("status").innerHTML="На полях книги написано: <b>«Память не исчезает — она прячется»</b>.";saveGame();updateJournal();return}
+ if(o.id==="door"){toast(secretUnlocked?"Дверь открыта. Проходи внутрь.":"Дверь запечатана. Ищи фрагменты печати.");return}
+ if(o.id==="painting"){o.taken=true;buildScene();showSpeech(["На картине изображена хозяйка бара много лет назад.","«Эта картина… Я думала, её давно сняли со стены.»"],null,"surprised");saveGame();updateJournal();return}
+ if(o.id==="memory"){o.taken=true;inventory.add("memory");buildScene();playTone(990,.18,.04);showSpeech(["Осколок памяти вспыхивает мягким голубым светом.","«Теперь я вспомнила. Спасибо, что помог мне.»"],()=>{endingUnlocked=true;$("objective").textContent="Вернись к хозяйке бара";saveGame()}, "happy");saveGame();updateJournal();return}
+ if(o.id==="soul"){o.taken=true;buildScene();playTone(720,.22,.035);showSpeech(["Крошечный огонёк взлетает над ладонью и исчезает в воздухе.","«Он был здесь так долго… Хорошо, что ты его освободил.»"],null,"happy");saveGame();updateJournal();return}
 }
 function bindHold(id,key){const b=$(id);b.addEventListener("pointerdown",e=>{e.preventDefault();held[key]=1;b.setPointerCapture(e.pointerId)});["pointerup","pointercancel","lostpointercapture"].forEach(ev=>b.addEventListener(ev,()=>held[key]=0))}
 bindHold("up","forward");bindHold("down","back");bindHold("left","left");bindHold("right","right");
@@ -254,12 +288,61 @@ addEventListener("keyup",e=>keys[e.key]=false);
 let drag=null;canvas.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY,a:player.yaw};canvas.setPointerCapture(e.pointerId)});
 canvas.addEventListener("pointermove",e=>{if(drag){player.yaw=drag.a+(e.clientX-drag.x)*.006}});
 canvas.addEventListener("pointerup",()=>drag=null);canvas.addEventListener("pointercancel",()=>drag=null);
-function blinkLoop(){if(!$("speech").classList.contains("show")){$("hostess").classList.add("blink");setTimeout(()=>$("hostess").classList.remove("blink"),130)}setTimeout(blinkLoop,3200+Math.random()*2400)}
-setTimeout(blinkLoop,2600);
-$("start").onclick=()=>{$("menu").style.display="none";toast("Добро пожаловать в Пандемониум.");showSpeech(["«Вечер становится интереснее. Добро пожаловать.»","«Осмотрись. Здесь у каждой вещи есть история.»"])};
+function blinkLoop(){if(!$("speech").classList.contains("show")){document.querySelectorAll(".avatar").forEach(a=>a.classList.add("blink"));setTimeout(()=>document.querySelectorAll(".avatar").forEach(a=>a.classList.remove("blink")),140)}setTimeout(blinkLoop,2800+Math.random()*2100)}
+setTimeout(blinkLoop,1900);
+$("start").onclick=()=>{loadGame();$("menu").style.display="none";toast("Добро пожаловать в Пандемониум.");showSpeech(["«Вечер становится интереснее. Добро пожаловать.»","«Осмотрись. Здесь у каждой вещи есть история.»"],null,"happy")};
 $("rules").onclick=()=>$("help").style.display="flex";
 $("closeHelp").onclick=()=>$("help").style.display="none";
+
+const SAVE_KEY="veil_bar_save_v3";
+function openSecretRoom(){
+ if(secretUnlocked)return;
+ secretUnlocked=true;
+ for(let z=4;z<=8;z++){MAP[z][20]="1";MAP[z][21]=(z===4||z===8)?"1":"0";MAP[z][22]=(z===4||z===8)?"1":"0";}
+ for(let x=18;x<=20;x++)MAP[6][x]="0";
+ const door=objects.find(o=>o.id==="door");if(door)door.taken=true;
+ ["painting","memory","soul"].forEach(id=>{const o=objects.find(x=>x.id===id);if(o)o.enabled=true});
+ buildScene();drawMini();saveGame();$("objective").textContent="Исследуй потайную комнату";toast("Открыта потайная комната!");
+}
+function updateJournal(){
+ const tasks=[
+  [inventory.size>=3,"Собрать три фрагмента печати ("+inventory.size+"/3)"],
+  [objects.find(o=>o.id==="mirror").taken,"Найти тайный проход в зеркале"],
+  [secretUnlocked,"Открыть потайную комнату"],
+  [objects.find(o=>o.id==="painting").taken,"Осмотреть старую картину"],
+  [objects.find(o=>o.id==="memory").taken,"Забрать осколок памяти"],
+  [objects.find(o=>o.id==="soul").taken,"Освободить светляка"]
+ ];
+ $("journalText").innerHTML="<p><b>Главная история</b><br>Старый бар хранит печать, которая скрывает ещё одну комнату. Хозяйка просит разобраться, что произошло здесь много лет назад.</p><p><b>Задачи</b></p>"+tasks.map(([done,label])=>"<p>"+(done?"<span style='color:#9fe6d0'>✓</span>":"<span style='color:#ffb1d9'>◇</span>")+" "+label+"</p>").join("")+"<p class='small'>Собрано реликвий: "+inventory.size+"/3 · Сохранение: "+(localStorage.getItem(SAVE_KEY)?"есть":"ещё не создано")+"</p>";
+}
+function saveGame(){
+ try{localStorage.setItem(SAVE_KEY,JSON.stringify({player:{x:player.x,z:player.z,yaw:player.yaw},inventory:[...inventory],taken:objects.filter(o=>o.taken).map(o=>o.id),enabled:objects.filter(o=>o.enabled!==false).map(o=>o.id),secretUnlocked,endingUnlocked}));return true}catch(e){return false}
+}
+function loadGame(){
+ try{
+  const raw=localStorage.getItem(SAVE_KEY);if(!raw)return false;
+  const data=JSON.parse(raw);if(data.player)Object.assign(player,data.player);
+  inventory=new Set(data.inventory||[]);
+  (data.taken||[]).forEach(id=>{const o=objects.find(x=>x.id===id);if(o)o.taken=true});
+  (data.enabled||[]).forEach(id=>{const o=objects.find(x=>x.id===id);if(o)o.enabled=true});
+  secretUnlocked=!!data.secretUnlocked;endingUnlocked=!!data.endingUnlocked;
+  if(secretUnlocked){for(let z=4;z<=8;z++){MAP[z][20]="1";MAP[z][21]=(z===4||z===8)?"1":"0";MAP[z][22]=(z===4||z===8)?"1":"0";}for(let x=18;x<=20;x++)MAP[6][x]="0";}
+  $("count").textContent=inventory.size+" / 3";buildScene();drawMini();updateJournal();return true;
+ }catch(e){return false}
+}
+function playTone(freq=440,duration=.08,volume=.025){
+ if(!audioOn)return;
+ try{audioContext=audioContext||new (window.AudioContext||window.webkitAudioContext)();if(audioContext.state==="suspended")audioContext.resume();const osc=audioContext.createOscillator(),gain=audioContext.createGain();osc.type="sine";osc.frequency.value=freq;gain.gain.setValueAtTime(volume,audioContext.currentTime);gain.gain.exponentialRampToValueAtTime(.0001,audioContext.currentTime+duration);osc.connect(gain);gain.connect(audioContext.destination);osc.start();osc.stop(audioContext.currentTime+duration)}catch(e){}
+}
+function openJournal(){$("journal").classList.add("open");updateJournal()}
+$("journalBtn").onclick=openJournal;
+$("closeJournal").onclick=()=>$("journal").classList.remove("open");
+$("saveBtn").onclick=()=>{toast(saveGame()?"Прогресс сохранён.":"Не удалось сохранить прогресс.");playTone(640,.08,.03)};
+$("audioBtn").onclick=()=>{audioOn=!audioOn;$("audioBtn").textContent="ЗВУК: "+(audioOn?"ВКЛ":"ВЫКЛ");if(audioOn)playTone(520,.12,.03)};
+window.addEventListener("pagehide",saveGame);
+
 let last=0;
-function frame(t){const dt=Math.min(.04,(t-last)/1000||.016);last=t;step(dt);render3D();drawMini();updatePrompt();requestAnimationFrame(frame)}
+function frame(t){const dt=Math.min(.04,(t-last)/1000||.016);last=t;frameTime=t/1000;step(dt);render3D();drawMini();updatePrompt();requestAnimationFrame(frame)}
 if(!gl){$("status").textContent="WebGL не поддерживается этим устройством. Попробуй обновить Android System WebView."}
+if(localStorage.getItem(SAVE_KEY))$("start").textContent="ПРОДОЛЖИТЬ ПРИКЛЮЧЕНИЕ";
 requestAnimationFrame(frame);</script></body></html>
