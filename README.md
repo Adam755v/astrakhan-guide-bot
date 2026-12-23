@@ -2,7 +2,7 @@
 
 A first-person fantasy exploration game built in Java and OpenGL ES 2.0. Rendering, input, character state, dialogue, puzzle logic and save data run natively on Android. There is no WebView or browser game layer.
 
-## Native engine (v0.14.1)
+## Native engine (v0.15.0)
 
 - `MainActivity`: immersive landscape mode, Android lifecycle and pause/resume.
 - `GameSurfaceView`: continuous OpenGL ES 2.0 rendering surface.
@@ -47,4 +47,13 @@ Each animation key must match a `CharacterAnimator.Clip` name. Every frame conta
 
 ## Build
 
-GitHub Actions runs `gradle clean assembleDebug` with Java 17 and Android SDK 35. The debug APK artifact is named `Pandemonium-Native-Android-debug-v0.14.1`.
+GitHub Actions runs `gradle clean assembleDebug` with Java 17 and Android SDK 35. The debug APK artifact is named `Pandemonium-Native-Android-debug-v0.15.0`.
+
+
+## Character gallery (v0.15.0)
+
+- A separate native Android gallery opens from the title screen.
+- Cards show image, title, category and author/credit line.
+- Tap a card to view the image full-screen with its source and notes.
+- The gallery reads `app/src/main/assets/gallery/index.json` and corresponding local files.
+- Keep this catalogue limited to artwork that is appropriate for the intended age rating and cleared for this project. External artist work should retain its source and credit; this project does not scrape or redistribute third-party galleries.

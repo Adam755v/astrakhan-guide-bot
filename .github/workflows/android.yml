@@ -33,7 +33,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Pandemonium-Native-Android-debug-v0.14.1
+          name: Pandemonium-Native-Android-debug-v0.15.0
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14

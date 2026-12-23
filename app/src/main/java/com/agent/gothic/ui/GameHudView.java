@@ -1,6 +1,7 @@
 package com.agent.gothic.ui;
 
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Canvas;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -26,6 +27,7 @@ public final class GameHudView extends View {
     private int sprintPointerId = -1;
     private float lookLastX, lookLastY;
     private final RectF startRect = new RectF();
+    private final RectF galleryRect = new RectF();
     private final RectF interactRect = new RectF();
     private final RectF sprintRect = new RectF();
     private final RectF continueRect = new RectF();
@@ -123,8 +125,12 @@ public final class GameHudView extends View {
         panel(c,startRect,0xF04C1E48,0xFFFFA9D6);
         p.setColor(Color.WHITE);p.setTextSize(d(15));p.setTextAlign(Paint.Align.CENTER);
         c.drawText("НАЧАТЬ ИСТОРИЮ",width*.38f,height*.66f+d(34),p);
+        galleryRect.set(width*.38f-d(142),height*.77f,width*.38f+d(142),height*.77f+d(48));
+        panel(c,galleryRect,0xD91B1230,0xFFB97CC8);
+        p.setColor(0xFFFFE7F5);p.setTextSize(d(13));p.setTextAlign(Paint.Align.CENTER);
+        c.drawText("ГАЛЕРЕЯ FAMM",galleryRect.centerX(),galleryRect.centerY()+d(4),p);
         p.setColor(0xFFC9B5D0);p.setTextSize(d(10));
-        c.drawText("Собственный Android / OpenGL ES 2.0 engine",width*.38f,height*.66f+d(82),p);
+        c.drawText("NATIVE ANDROID · OPENGL ES 2.0",width*.38f,height*.91f,p);
     }
 
     private void drawHud(Canvas c) {
@@ -271,7 +277,13 @@ public final class GameHudView extends View {
 
         if (world.isMenu()) {
             releaseGamePointers();
-            if (action == MotionEvent.ACTION_UP && startRect.contains(event.getX(), event.getY())) world.startGame();
+            if (action == MotionEvent.ACTION_UP) {
+                if (startRect.contains(event.getX(), event.getY())) {
+                    world.startGame();
+                } else if (galleryRect.contains(event.getX(), event.getY())) {
+                    getContext().startActivity(new Intent(getContext(), com.agent.gothic.ui.GalleryActivity.class));
+                }
+            }
             invalidate();
             return true;
         }
