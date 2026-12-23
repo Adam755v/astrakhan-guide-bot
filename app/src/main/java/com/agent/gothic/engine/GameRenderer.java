@@ -208,13 +208,18 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         float topY = bottomY + spriteHeight;
         float z = 2.70f;
 
-        float left = centerX - spriteWidth * .5f;
-        float right = centerX + spriteWidth * .5f;
+        float left = -spriteWidth * .5f;
+        float right = spriteWidth * .5f;
+        float centerY = (bottomY + topY) * .5f;
+        float halfH = spriteHeight * .5f;
+        float angle = (float)Math.toRadians(pose.rotation + pose.hairSway * .12f);
+        float co = (float)Math.cos(angle);
+        float si = (float)Math.sin(angle);
         float[] vertices = {
-                left,  bottomY, z, 0f, 1f,
-                right, bottomY, z, 1f, 1f,
-                left,  topY,    z, 0f, 0f,
-                right, topY,    z, 1f, 0f
+                centerX + left * co - (-halfH) * si, centerY + left * si + (-halfH) * co, z, 0f, 1f,
+                centerX + right * co - (-halfH) * si, centerY + right * si + (-halfH) * co, z, 1f, 1f,
+                centerX + left * co - halfH * si, centerY + left * si + halfH * co, z, 0f, 0f,
+                centerX + right * co - halfH * si, centerY + right * si + halfH * co, z, 1f, 0f
         };
         worldSpriteBuffer.clear();
         worldSpriteBuffer.put(vertices).position(0);
@@ -245,6 +250,16 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         GLES20.glDepthMask(true);
         GLES20.glDisable(GLES20.GL_BLEND);
         GLES20.glUseProgram(colorProgram);
+
+        // A small non-consumable arcane charm appears in her raised hand during greetings.
+        if (pose.armLift > 4f) {
+            float lift = Math.min(.34f, pose.armLift * .009f);
+            float handX = 7.72f + pose.armSwing * .0025f;
+            float handY = 2.26f + lift + bob;
+            drawBox(handX, handY, 2.52f, .15f, .24f, .13f, .78f, .31f, .72f);
+            drawBox(handX, handY + .15f, 2.52f, .10f, .08f, .10f, .95f, .64f, .91f);
+            drawBox(handX, handY - .15f, 2.52f, .11f, .07f, .11f, .54f, .27f, .68f);
+        }
     }
 
     private void drawProps() {
