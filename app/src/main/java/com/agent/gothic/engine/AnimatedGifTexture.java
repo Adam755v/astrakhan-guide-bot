@@ -14,6 +14,9 @@ import java.io.InputStream;
  * All methods are called from the GL render thread.
  */
 public final class AnimatedGifTexture {
+    private static final int MAX_TEXTURE_SIDE = 768;
+    private static final long MAX_BITMAP_PIXELS = 768L * 768L;
+
     private final Context context;
     private Movie movie;
     private Bitmap frameBitmap;
@@ -21,6 +24,7 @@ public final class AnimatedGifTexture {
     private int textureId;
     private int width;
     private int height;
+    private float drawScale = 1f;
     private long startedAt;
     private String currentAsset;
     private boolean textureAllocated;
@@ -32,25 +36,50 @@ public final class AnimatedGifTexture {
     public void play(String clipName) {
         String requested = "animations/" + clipName + ".gif";
         if (requested.equals(currentAsset)) return;
+
         Movie next = null;
         try (InputStream input = context.getAssets().open(requested)) {
             next = Movie.decodeStream(input);
         } catch (Exception ignored) {
             // Missing clips are valid: renderer keeps the existing still/sprite fallback.
         }
-        currentAsset = requested;
-        movie = next;
+
         releaseBitmap();
+        movie = next;
+        currentAsset = requested;
         if (movie == null || movie.width() <= 0 || movie.height() <= 0) return;
-        width = movie.width();
-        height = movie.height();
-        frameBitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-        frameCanvas = new Canvas(frameBitmap);
+
+        int sourceWidth = movie.width();
+        int sourceHeight = movie.height();
+        float sideScale = Math.min(1f, MAX_TEXTURE_SIDE /
+                (float)Math.max(sourceWidth, sourceHeight));
+        float pixelScale = (float)Math.sqrt(MAX_BITMAP_PIXELS /
+                (double)((long)sourceWidth * (long)sourceHeight));
+        drawScale = Math.min(sideScale, pixelScale);
+        width = Math.max(1, Math.round(sourceWidth * drawScale));
+        height = Math.max(1, Math.round(sourceHeight * drawScale));
+
+        try {
+            frameBitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+            frameCanvas = new Canvas(frameBitmap);
+            frameCanvas.scale(drawScale, drawScale);
+        } catch (OutOfMemoryError error) {
+            releaseBitmap();
+            movie = null;
+            return;
+        }
+
         if (textureId == 0) {
             int[] ids = new int[1];
             GLES20.glGenTextures(1, ids, 0);
             textureId = ids[0];
         }
+        if (textureId == 0) {
+            releaseBitmap();
+            movie = null;
+            return;
+        }
+
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, textureId);
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
@@ -62,7 +91,7 @@ public final class AnimatedGifTexture {
     }
 
     public void update() {
-        if (movie == null || frameBitmap == null) return;
+        if (movie == null || frameBitmap == null || textureId == 0) return;
         int duration = movie.duration();
         int time = duration > 0
                 ? (int)((android.os.SystemClock.uptimeMillis() - startedAt) % duration) : 0;
