@@ -112,6 +112,7 @@ public final class LayeredCharacterRig {
     private final float canvasAspect;
     private final List<LayerDef> layers = new ArrayList<>();
     private final Map<CharacterAnimator.Clip, Animation> animations = new HashMap<>();
+    private final Map<String, Map<String, LayerState>> expressions = new HashMap<>();
 
     private int textureId;
     private CharacterAnimator.Clip activeClip;
@@ -191,6 +192,7 @@ public final class LayeredCharacterRig {
             }
             rig.layers.sort(Comparator.comparingInt(layer -> layer.z));
             rig.parseAnimations(root.optJSONObject("animations"));
+            rig.parseExpressions(root.optJSONObject("expressions"));
             return rig;
         } catch (Exception error) {
             if (atlasBitmap != null && !atlasBitmap.isRecycled()) atlasBitmap.recycle();
@@ -254,6 +256,42 @@ public final class LayeredCharacterRig {
         }
     }
 
+    /** Expressions can replace source rectangles of face/mouth layers without resetting body motion. */
+    private void parseExpressions(JSONObject expressionsJson) {
+        if (expressionsJson == null) return;
+        java.util.Iterator<String> names = expressionsJson.keys();
+        while (names.hasNext()) {
+            String key = names.next();
+            String name = key.trim().toUpperCase(Locale.ROOT);
+            JSONObject expressionJson = expressionsJson.optJSONObject(key);
+            if (expressionJson == null) continue;
+            Map<String, LayerState> states = new HashMap<>();
+            for (LayerDef layer : layers) {
+                JSONObject override = expressionJson.optJSONObject(layer.id);
+                if (override == null) continue;
+                LayerState state = applyOverrides(layer.base, override);
+                if (validState(state, atlasWidth, atlasHeight)) states.put(layer.id, state);
+            }
+            if (!states.isEmpty()) expressions.put(name, states);
+        }
+    }
+
+    private LayerState applyExpression(String expressionName, String layerId, LayerState input) {
+        if (expressionName == null || expressionName.trim().isEmpty()) return input;
+        Map<String, LayerState> faceStates =
+                expressions.get(expressionName.trim().toUpperCase(Locale.ROOT));
+        if (faceStates == null) return input;
+        LayerState face = faceStates.get(layerId);
+        if (face == null) return input;
+        LayerState output = input.copy();
+        // Keep transform animation independent; expression only switches atlas cells.
+        output.srcX = face.srcX;
+        output.srcY = face.srcY;
+        output.srcW = face.srcW;
+        output.srcH = face.srcH;
+        return output;
+    }
+
     private LayerState applyOverrides(LayerState base, JSONObject o) {
         LayerState s = base.copy();
         s.srcX = (float)o.optDouble("srcX", s.srcX);
@@ -303,13 +341,18 @@ public final class LayeredCharacterRig {
         return true;
     }
 
-    /** Advance a clip and return the interpolated transforms for every z-sorted layer. */
+    /** Backward-compatible neutral-expression overload. */
     public List<LayerFrame> advance(CharacterAnimator.Clip clip, float deltaSeconds) {
+        return advance(clip, "NEUTRAL", deltaSeconds);
+    }
+
+    /** Advance body motion and independently apply the selected face expression. */
+    public List<LayerFrame> advance(CharacterAnimator.Clip clip, String expressionName, float deltaSeconds) {
         if (clip == null) clip = CharacterAnimator.Clip.IDLE;
         Animation selected = animations.get(clip);
         if (selected == null) selected = animations.get(CharacterAnimator.Clip.IDLE);
         if (selected == null) {
-            currentFrames = buildBaseFrames();
+            currentFrames = buildBaseFrames(expressionName);
             return currentFrames;
         }
         if (activeAnimation != selected || activeClip != clip) {
@@ -350,15 +393,20 @@ public final class LayeredCharacterRig {
         for (LayerDef def : layers) {
             LayerState a = previous.states.getOrDefault(def.id, def.base);
             LayerState b = next.states.getOrDefault(def.id, a);
-            result.add(new LayerFrame(def, interpolate(a, b, t), atlasWidth, atlasHeight));
+            LayerState animated = interpolate(a, b, t);
+            LayerState expressed = applyExpression(expressionName, def.id, animated);
+            result.add(new LayerFrame(def, expressed, atlasWidth, atlasHeight));
         }
         currentFrames = result;
         return currentFrames;
     }
 
-    private List<LayerFrame> buildBaseFrames() {
+    private List<LayerFrame> buildBaseFrames(String expressionName) {
         List<LayerFrame> result = new ArrayList<>(layers.size());
-        for (LayerDef def : layers) result.add(new LayerFrame(def, def.base, atlasWidth, atlasHeight));
+        for (LayerDef def : layers) {
+            LayerState expressed = applyExpression(expressionName, def.id, def.base);
+            result.add(new LayerFrame(def, expressed, atlasWidth, atlasHeight));
+        }
         return result;
     }
 

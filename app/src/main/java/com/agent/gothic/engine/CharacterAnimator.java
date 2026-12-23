@@ -7,6 +7,12 @@ public final class CharacterAnimator {
         NOD, SHRUG, SURPRISE, ANNOYED, WORRIED, CELEBRATE, SHY, INSPECT
     }
 
+    /** Face animation is independent from body animation. */
+    public enum Expression {
+        NEUTRAL, SMILE, HAPPY, TALKING, THINKING, LAUGHING,
+        SURPRISED, ANNOYED, WORRIED, SHY, CONFUSED
+    }
+
     public static final class Pose {
         public float offsetX;
         public float offsetY;
@@ -19,6 +25,7 @@ public final class CharacterAnimator {
     }
 
     private Clip clip = Clip.IDLE;
+    private Expression expression = Expression.NEUTRAL;
     private float elapsed;
     private float duration;
     private final Pose pose = new Pose();
@@ -26,12 +33,48 @@ public final class CharacterAnimator {
     public synchronized void play(Clip next) {
         if (next == null) next = Clip.IDLE;
         clip = next;
+        expression = expressionFor(next);
         elapsed = 0f;
         duration = durationFor(next);
     }
 
     public synchronized Clip getClip() {
         return clip;
+    }
+
+    public synchronized Expression getExpression() {
+        return expression;
+    }
+
+    private Expression expressionFor(Clip value) {
+        switch (value) {
+            case GREET:
+            case POINT:
+            case NOD:
+                return Expression.SMILE;
+            case WAVE:
+            case CELEBRATE:
+                return Expression.HAPPY;
+            case TALK:
+                return Expression.TALKING;
+            case THINK:
+            case INSPECT:
+                return Expression.THINKING;
+            case LAUGH:
+                return Expression.LAUGHING;
+            case SURPRISE:
+                return Expression.SURPRISED;
+            case ANNOYED:
+                return Expression.ANNOYED;
+            case WORRIED:
+                return Expression.WORRIED;
+            case SHY:
+                return Expression.SHY;
+            case SHRUG:
+                return Expression.CONFUSED;
+            default:
+                return Expression.NEUTRAL;
+        }
     }
 
     public synchronized Pose update(float dt) {
@@ -125,6 +168,7 @@ public final class CharacterAnimator {
 
         if (duration > 0f && elapsed >= duration) {
             clip = Clip.IDLE;
+            expression = Expression.NEUTRAL;
             elapsed = 0f;
             duration = 0f;
         }

@@ -35,6 +35,8 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
     private Bitmap portrait;
     private CharacterSpriteAtlas characterAtlas;
     private CharacterSpriteAtlas.Frame currentCharacterFrame;
+    private LayeredCharacterRig layeredRig;
+    private java.util.List<LayeredCharacterRig.LayerFrame> currentLayerFrames;
     private long lastFrame;
 
     private static final String VERTEX =
@@ -91,6 +93,7 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         sAlpha = GLES20.glGetUniformLocation(spriteProgram, "uAlpha");
         loadPortrait();
         loadCharacterAtlas();
+        loadLayeredCharacterRig();
     }
 
     @Override public void onSurfaceChanged(javax.microedition.khronos.opengles.GL10 gl, int w, int h) {
@@ -108,6 +111,9 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         CharacterAnimator.Pose pose = world.getAnimator().update(dt);
         currentCharacterFrame = characterAtlas == null ? null
                 : characterAtlas.advance(world.getAnimator().getClip(), dt);
+        currentLayerFrames = layeredRig == null ? null
+                : layeredRig.advance(world.getAnimator().getClip(),
+                        world.getAnimator().getExpression().name(), dt);
 
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT | GLES20.GL_DEPTH_BUFFER_BIT);
         float yaw = world.getYaw();
@@ -212,6 +218,10 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
      * the lower part of the sprite, making her appear to stand behind the bar.
      */
     private void drawWorldFamm(CharacterAnimator.Pose pose) {
+        if (layeredRig != null && currentLayerFrames != null && !currentLayerFrames.isEmpty()) {
+            drawWorldFammLayers(pose);
+            return;
+        }
         int characterTexture = activeCharacterTexture();
         CharacterSpriteAtlas.Frame frame = currentCharacterFrame;
         if (characterTexture == 0 || (frame == null && portrait == null)) return;
@@ -285,6 +295,80 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
             drawBox(handX, handY + .15f, 2.52f, .10f, .08f, .10f, .95f, .64f, .91f);
             drawBox(handX, handY - .15f, 2.52f, .11f, .07f, .11f, .54f, .27f, .68f);
         }
+    }
+
+    /** Renders each transparent rig layer in z-order with its own pivot and transforms. */
+    private void drawWorldFammLayers(CharacterAnimator.Pose pose) {
+        if (layeredRig == null || currentLayerFrames == null || currentLayerFrames.isEmpty()) return;
+        float time = (float)(System.nanoTime() * 1.0e-9);
+        float bob = (float)Math.sin(time * 2.0f) * .025f + pose.offsetY * .20f;
+        float globalScale = Math.max(.94f, Math.min(1.06f, pose.scale));
+        float spriteHeight = 3.72f * globalScale;
+        float spriteWidth = spriteHeight * layeredRig.getCanvasAspect();
+        float centerX = 7.0f + pose.offsetX * 5.0f;
+        float centerY = .18f + bob + spriteHeight * .5f;
+        float centerZ = 2.70f;
+        float globalAngle = (float)Math.toRadians(pose.rotation);
+        float globalCos = (float)Math.cos(globalAngle);
+        float globalSin = (float)Math.sin(globalAngle);
+
+        GLES20.glUseProgram(worldSpriteProgram);
+        GLES20.glEnable(GLES20.GL_DEPTH_TEST);
+        GLES20.glEnable(GLES20.GL_BLEND);
+        GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
+        GLES20.glDepthMask(false);
+        GLES20.glUniformMatrix4fv(wsMvp, 1, false, viewProjection, 0);
+        GLES20.glUniform1i(wsSampler, 0);
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, layeredRig.getTextureId());
+
+        for (LayeredCharacterRig.LayerFrame layer : currentLayerFrames) {
+            float x0 = (layer.x - .5f) * spriteWidth;
+            float x1 = (layer.x + layer.w - .5f) * spriteWidth;
+            float yTop = (.5f - layer.y) * spriteHeight;
+            float yBottom = (.5f - layer.y - layer.h) * spriteHeight;
+            float pivotX = (layer.x + layer.w * layer.pivotX - .5f + layer.offsetX) * spriteWidth;
+            float pivotY = (.5f - layer.y - layer.h * layer.pivotY + layer.offsetY) * spriteHeight;
+            float angle = (float)Math.toRadians(layer.rotation);
+            float cos = (float)Math.cos(angle);
+            float sin = (float)Math.sin(angle);
+
+            float[][] corners = {
+                    {x0,yBottom,layer.u0,layer.vBottom},
+                    {x1,yBottom,layer.u1,layer.vBottom},
+                    {x0,yTop,layer.u0,layer.vTop},
+                    {x1,yTop,layer.u1,layer.vTop}
+            };
+            float[] data = new float[20];
+            for (int i = 0; i < 4; i++) {
+                float dx = (corners[i][0] - pivotX) * layer.scaleX;
+                float dy = (corners[i][1] - pivotY) * layer.scaleY;
+                float px = pivotX + dx * cos - dy * sin;
+                float py = pivotY + dx * sin + dy * cos;
+                float gx = px * globalCos - py * globalSin;
+                float gy = px * globalSin + py * globalCos;
+                data[i * 5] = centerX + gx;
+                data[i * 5 + 1] = centerY + gy;
+                data[i * 5 + 2] = centerZ + layer.z * .0001f;
+                data[i * 5 + 3] = corners[i][2];
+                data[i * 5 + 4] = corners[i][3];
+            }
+
+            worldSpriteBuffer.clear();
+            worldSpriteBuffer.put(data).position(0);
+            GLES20.glUniform1f(wsAlpha, pose.alpha * layer.alpha);
+            worldSpriteBuffer.position(0);
+            GLES20.glEnableVertexAttribArray(wsPos);
+            GLES20.glVertexAttribPointer(wsPos, 3, GLES20.GL_FLOAT, false, 20, worldSpriteBuffer);
+            worldSpriteBuffer.position(3);
+            GLES20.glEnableVertexAttribArray(wsUv);
+            GLES20.glVertexAttribPointer(wsUv, 2, GLES20.GL_FLOAT, false, 20, worldSpriteBuffer);
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
+        }
+
+        GLES20.glDepthMask(true);
+        GLES20.glDisable(GLES20.GL_BLEND);
+        GLES20.glUseProgram(colorProgram);
     }
 
     private void drawProps() {
@@ -450,7 +534,19 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         }
     }
 
+    private void loadLayeredCharacterRig() {
+        layeredRig = LayeredCharacterRig.load(context);
+        if (layeredRig != null && !layeredRig.uploadTexture()) {
+            layeredRig = null;
+            currentLayerFrames = null;
+        }
+    }
+
     private int activeCharacterTexture() {
+        if (layeredRig != null && currentLayerFrames != null && !currentLayerFrames.isEmpty()
+                && layeredRig.getTextureId() != 0) {
+            return layeredRig.getTextureId();
+        }
         if (characterAtlas != null && currentCharacterFrame != null
                 && characterAtlas.getTextureId() != 0) {
             return characterAtlas.getTextureId();

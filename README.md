@@ -2,43 +2,45 @@
 
 A first-person fantasy exploration game built in Java and OpenGL ES 2.0. Rendering, input, character state, dialogue, puzzle logic and save data run natively on Android. There is no WebView or browser game layer.
 
-## Native engine (v0.18.1)
+## Native engine (v0.19.0)
 
 - First-person 3D lounge, native touch controls, collision, dialogue and local save state.
-- Famm world-space character sprite, still fallback, and optional atlas flipbook.
-- Layered character rig: independent transparent parts with z-order, pivots, transform keyframes and per-layer source-frame switching.
-- Transform interpolation includes position, size, alpha, scale and shortest-path rotation.
-- Animation clips use the existing CharacterAnimator.Clip names.
+- The OpenGL renderer calls the layered character rig directly and falls back to the existing atlas/portrait when no rig manifest exists.
+- Independent transparent body/hair/face/arm/mouth layers with z-order, pivots and interpolated transforms.
+- A separate facial-expression channel: neutral, smile, happy, talking, thinking, laughing, surprised, annoyed, worried, shy and confused.
+- Body clips and face expressions are separate. A TALK body/mouth clip does not restart body transforms.
+- `pack_famm_rig.py` combines aligned transparent PNG animation frames and expression sprites into a lossless WebP atlas plus JSON manifest.
 
-## Layered Famm art pipeline
+## Layered Famm source layout
 
-The renderer loads famm_rig.json and famm_layers_atlas.webp from app/src/main/assets/. The schema and example are documented in docs/FAMM_RIG_FORMAT.md; famm_rig.template.json contains sample coordinates, not real cutouts.
-
-Prepare transparent PNGs aligned to one common character canvas in this layout:
+Prepare transparent PNGs aligned to one common canvas:
 
     famm_source/
       IDLE/
+        body/0001.png
         back_hair/0001.png
-        body/0001.png
-        face/0001.png
         front_hair/0001.png
+        face/0001.png
       TALK/
-        face/0001.png
-        face/0002.png
+        mouth/0001.png
+        mouth/0002.png
       GREET/
-        body/0001.png
-        front_hair/0001.png
+        arm/0001.png
+      EXPRESSIONS/
+        NEUTRAL/face/0001.png
+        SMILE/face/0001.png
+        SURPRISED/face/0001.png
 
 Install Pillow and run:
 
     python -m pip install pillow
-    python tools/pack_famm_rig.py famm_source app/src/main/assets
+    python pack_famm_rig.py famm_source app/src/main/assets
 
-The packer crops transparent margins while preserving position on the full canvas, packs the crops into one lossless WebP atlas, and writes the rig manifest. File numbers define frame order. Keep the separately sourced artwork files for creator credits and permission records. The packer does not download assets or extract them from another game.
+This generates `famm_layers_atlas.webp` and `famm_rig.json`. Keep source artwork and creator/permission records separately. The packer does not scrape websites or extract files from another application.
 
-Honest artwork status: the repository contains the supplied still Famm portrait, not a complete set of separately layered animation frames. The renderer and packer are implemented and the old portrait remains the fallback. Actual frame-by-frame movement appears after real transparent layer frames are supplied.
+**Current artwork status:** this repository contains the originally supplied still portrait, not complete transparent body/hair/face layers or facial-expression frames. The renderer and packing pipeline are now connected; actual multi-layer animation appears once those PNG source frames are added.
 
-## Character gallery (v0.18.1)
+## Character gallery (v0.19.0)
 
 - Native gallery with multi-select image import, category filters and fullscreen view.
 - Long-press imported items to edit title, artist, source, category and permission note.
@@ -47,7 +49,4 @@ Honest artwork status: the repository contains the supplied still Famm portrait,
 
 ## Build
 
-GitHub Actions runs gradle clean assembleDebug with Java 17 and Android SDK 35. The debug artifact is named Pandemonium-Native-Android-debug-v0.18.1.
-
-
-Timeline refinement (v0.18.1): absent layer entries now hold the previous valid frame/transform, and looping clips interpolate from their last keyframe back to the first.
+GitHub Actions runs `gradle clean assembleDebug` with Java 17 and Android SDK 35. The debug artifact is named `Pandemonium-Native-Android-debug-v0.19.0`.

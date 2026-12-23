@@ -1,0 +1,35 @@
+{
+  "atlas": "famm_layers_atlas.webp",
+  "canvasAspect": 0.72,
+  "layers": [
+    {"id":"back_hair","z":0,"srcX":0,"srcY":0,"srcW":320,"srcH":560,"x":0.18,"y":0.02,"w":0.64,"h":0.56,"pivotX":0.5,"pivotY":0.75},
+    {"id":"body","z":1,"srcX":320,"srcY":0,"srcW":300,"srcH":720,"x":0.22,"y":0.28,"w":0.56,"h":0.72,"pivotX":0.5,"pivotY":0.12},
+    {"id":"face","z":2,"srcX":620,"srcY":0,"srcW":240,"srcH":220,"x":0.34,"y":0.10,"w":0.32,"h":0.22,"pivotX":0.5,"pivotY":0.58},
+    {"id":"front_hair","z":3,"srcX":860,"srcY":0,"srcW":250,"srcH":280,"x":0.27,"y":0.01,"w":0.46,"h":0.30,"pivotX":0.5,"pivotY":0.82},
+    {"id":"mouth","z":4,"srcX":1110,"srcY":0,"srcW":90,"srcH":48,"x":0.44,"y":0.20,"w":0.12,"h":0.035,"pivotX":0.5,"pivotY":0.5}
+  ],
+  "animations": {
+    "IDLE":{"loop":true,"durationMs":1000,"frames":[
+      {"atMs":0,"layers":{"back_hair":{"rotation":-0.8},"body":{"offsetY":0},"front_hair":{"rotation":0.4}}},
+      {"atMs":500,"layers":{"back_hair":{"rotation":0.8,"offsetY":0.004},"body":{"offsetY":-0.003,"scaleY":1.003},"front_hair":{"rotation":-0.5}}}
+    ]},
+    "TALK":{"loop":true,"frameDurationMs":100,"frames":[
+      {"atMs":0,"layers":{"mouth":{"srcX":1110,"srcY":0,"srcW":90,"srcH":48}}},
+      {"atMs":100,"layers":{"mouth":{"srcX":1110,"srcY":48,"srcW":90,"srcH":48}}},
+      {"atMs":200,"layers":{"mouth":{"srcX":1110,"srcY":0,"srcW":90,"srcH":48}}}
+    ]}
+  },
+  "expressions": {
+    "NEUTRAL":{"face":{"srcX":620,"srcY":0,"srcW":240,"srcH":220}},
+    "SMILE":{"face":{"srcX":620,"srcY":220,"srcW":240,"srcH":220}},
+    "HAPPY":{"face":{"srcX":620,"srcY":440,"srcW":240,"srcH":220}},
+    "TALKING":{"face":{"srcX":620,"srcY":660,"srcW":240,"srcH":220}},
+    "THINKING":{"face":{"srcX":860,"srcY":0,"srcW":240,"srcH":220}},
+    "LAUGHING":{"face":{"srcX":860,"srcY":220,"srcW":240,"srcH":220}},
+    "SURPRISED":{"face":{"srcX":860,"srcY":440,"srcW":240,"srcH":220}},
+    "ANNOYED":{"face":{"srcX":860,"srcY":660,"srcW":240,"srcH":220}},
+    "WORRIED":{"face":{"srcX":1100,"srcY":0,"srcW":240,"srcH":220}},
+    "SHY":{"face":{"srcX":1100,"srcY":220,"srcW":240,"srcH":220}},
+    "CONFUSED":{"face":{"srcX":1100,"srcY":440,"srcW":240,"srcH":220}}
+  }
+}
