@@ -132,7 +132,7 @@ public final class GameWorld {
                         "«Ты вернул Пандемониуму его воспоминания.»",
                         "«Теперь здесь снова не так тихо. Мне это нравится.»",
                         "«Ну что, Darling, посмотрим, какие ещё тайны спрятаны за дверями?»"
-                }, CharacterAnimator.Clip.HAPPY);
+                }, CharacterAnimator.Clip.CELEBRATE);
             } else {
                 showDialogue(new String[]{
                         "«Хм? Новое лицо. Что ж, проходи.»",
