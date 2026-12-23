@@ -229,7 +229,8 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
      * the lower part of the sprite, making her appear to stand behind the bar.
      */
     private void drawWorldFamm(CharacterAnimator.Pose pose) {
-        if (layeredRig != null && currentLayerFrames != null && !currentLayerFrames.isEmpty()) {
+        if ((animatedGif == null || !animatedGif.isReady())
+                && layeredRig != null && currentLayerFrames != null && !currentLayerFrames.isEmpty()) {
             drawWorldFammLayers(pose);
             return;
         }
