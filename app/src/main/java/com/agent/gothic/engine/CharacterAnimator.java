@@ -93,14 +93,19 @@ public final class CharacterAnimator {
         switch (clip) {
             case IDLE:
             case LISTEN:
-                pose.offsetY = (float)Math.sin(t * 2.1f) * .012f;
-                pose.rotation = (float)Math.sin(t * 1.4f) * .45f;
-                pose.armSwing = (float)Math.sin(t * 1.5f) * 2.8f;
+                // Readable breathing, gentle weight shift and hair motion on the still-art fallback.
+                pose.offsetY = (float)Math.sin(t * 2.1f) * .024f;
+                pose.rotation = (float)Math.sin(t * 1.35f) * .72f;
+                pose.scale = 1f + (float)Math.sin(t * 2.1f) * .012f;
+                pose.armSwing = (float)Math.sin(t * 1.5f) * 4.2f;
+                pose.hairSway = (float)Math.sin(t * 3.0f) * 3.2f;
                 break;
             case TALK:
-                pose.offsetY = (float)Math.sin(t * 12f) * .009f;
-                pose.rotation = (float)Math.sin(t * 5f) * .5f;
-                pose.armSwing = (float)Math.sin(t * 4f) * 4.5f;
+                pose.offsetY = (float)Math.sin(t * 12f) * .014f;
+                pose.rotation = (float)Math.sin(t * 5f) * .82f;
+                pose.scale = 1f + Math.abs((float)Math.sin(t * 12f)) * .008f;
+                pose.armSwing = (float)Math.sin(t * 4f) * 6.5f;
+                pose.hairSway = (float)Math.sin(t * 4.6f) * 2.8f;
                 break;
             case GREET:
                 pose.offsetY = pulse(t, 1.35f) * .045f;
