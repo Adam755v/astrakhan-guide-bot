@@ -235,7 +235,8 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
             return;
         }
         int characterTexture = activeCharacterTexture();
-        CharacterSpriteAtlas.Frame frame = currentCharacterFrame;
+        CharacterSpriteAtlas.Frame frame = (animatedGif != null && animatedGif.isReady())
+                ? null : currentCharacterFrame;
         if (characterTexture == 0 || (frame == null && portrait == null && animatedGif == null)) return;
 
         float time = (float)(System.nanoTime() * 1.0e-9);
