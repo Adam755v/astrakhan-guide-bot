@@ -114,7 +114,7 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         // Room shell.
         box(7f, 2f, .12f, 14f, 4f, .24f, .12f, .065f, .16f);
         box(.12f, 2f, 7f, .24f, 4f, 14f, .14f, .075f, .18f);
-        box(13.88f, 2f, 7f, .24f, 4f, 14f, .14f, .075f, .18f);
+        box(13.88f, 2f, 2.85f, .24f, 4f, 5.7f, .14f, .075f, .18f);\n        box(13.88f, 2f, 10.45f, .24f, 4f, 7.1f, .14f, .075f, .18f);
         box(3.2f, 2f, 13.88f, 6.4f, 4f, .24f, .12f, .065f, .16f);
         box(10.8f, 2f, 13.88f, 6.4f, 4f, .24f, .12f, .065f, .16f);
         // Bar counter, carved trim and bottle shelves.
