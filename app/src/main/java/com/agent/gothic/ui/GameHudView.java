@@ -31,6 +31,7 @@ public final class GameHudView extends View {
     private final RectF interactRect = new RectF();
     private final RectF sprintRect = new RectF();
     private final RectF continueRect = new RectF();
+    private final RectF pauseRect = new RectF();
     private final RectF[] runeRects = {new RectF(),new RectF(),new RectF()};
 
     public GameHudView(Context context, GameWorld world, GameInput input) {
@@ -141,6 +142,10 @@ public final class GameHudView extends View {
         c.drawText("PANDÆMONIUM  ·  FAMM SOULE",d(26),d(28),p);
         p.setTextSize(d(12));p.setColor(Color.WHITE);
         c.drawText(world.getObjective(),d(26),d(47),p);
+        pauseRect.set(width-d(56),d(16),width-d(22),d(52));
+        panel(c,pauseRect,0xFF482344,0xFFFFA9D6);
+        p.setTextAlign(Paint.Align.CENTER);p.setTextSize(d(16));p.setColor(0xFFFFE7F5);
+        c.drawText("Ⅱ",pauseRect.centerX(),pauseRect.centerY()+d(6),p);
 
         drawJoystick(c);
         drawLookPad(c);
@@ -314,6 +319,12 @@ public final class GameHudView extends View {
             final float x = event.getX(actionIndex);
             final float y = event.getY(actionIndex);
 
+            if (action == MotionEvent.ACTION_DOWN && pauseRect.contains(x, y)) {
+                world.openPauseMenu();
+                releaseGamePointers();
+                invalidate();
+                return true;
+            }
             if (interactRect.contains(x, y)) {
                 world.interact();
                 if (world.hasDialogue() || world.isPuzzleOpen() || world.isPaused()) releaseGamePointers();

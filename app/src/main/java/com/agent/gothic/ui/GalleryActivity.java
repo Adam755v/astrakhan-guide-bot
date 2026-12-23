@@ -7,6 +7,7 @@ import android.content.Intent;
 import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Movie;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -30,7 +31,12 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.InputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Locale;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -38,6 +44,14 @@ import java.util.Set;
 /** Native Famm art gallery with multi-select import and persistent attribution metadata. */
 public final class GalleryActivity extends Activity {
     private static final int REQUEST_IMAGES = 4207;
+    private static final int REQUEST_ANIMATIONS = 4208;
+    private static final long MAX_GIF_BYTES = 64L * 1024L * 1024L;
+    private static final int MAX_GIF_SIDE = 4096;
+    private static final long MAX_GIF_PIXELS = 16L * 1024L * 1024L;
+    private static final Set<String> ANIMATION_CLIPS = new LinkedHashSet<>(Arrays.asList(
+            "IDLE", "LISTEN", "TALK", "GREET", "WAVE", "THINK", "LAUGH", "POINT",
+            "NOD", "SHRUG", "SURPRISE", "ANNOYED", "WORRIED", "CELEBRATE", "SHY", "INSPECT"
+    ));
     private static final String PREFS = "famm_gallery";
     private static final String IMPORTS = "local_imports";
     private static final String ALL = "Все материалы";
@@ -161,10 +175,19 @@ public final class GalleryActivity extends Activity {
         add.setBackground(shape(0xFF482344, 0xFFE78FC5, 12));
         add.setOnClickListener(v -> importImages());
         LinearLayout.LayoutParams addLp = new LinearLayout.LayoutParams(-2, -2);
-        addLp.setMargins(d(7), 0, d(7), 0);
+        addLp.setMargins(d(7), 0, d(5), 0);
         top.addView(add, addLp);
 
-        TextView count = text(items.size() + " МАТЕРИАЛОВ", 10, muted, true);
+        TextView addGif = text("＋ GIF", 11, pale, true);
+        addGif.setGravity(Gravity.CENTER);
+        addGif.setPadding(d(12), d(9), d(12), d(9));
+        addGif.setBackground(shape(0xFF302044, 0xFFB97CC8, 12));
+        addGif.setOnClickListener(v -> importAnimations());
+        LinearLayout.LayoutParams gifLp = new LinearLayout.LayoutParams(-2, -2);
+        gifLp.setMargins(d(2), 0, d(7), 0);
+        top.addView(addGif, gifLp);
+
+        TextView count = text(items.size() + " АРТОВ · " + countInstalledAnimations() + "/16 GIF", 9, muted, true);
         count.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
         top.addView(count, new LinearLayout.LayoutParams(0, -1, 1));
         root.addView(top, new LinearLayout.LayoutParams(-1, d(42)));
@@ -179,7 +202,7 @@ public final class GalleryActivity extends Activity {
         root.addView(sub);
 
         TextView hint = text(
-                "Выбирай несколько изображений сразу. Долгое нажатие на карточку открывает сведения, авторство и примечание о разрешении.",
+                "«＋ GIF» импортирует оригинальные анимации с устройства: выбери файлы с именами IDLE.gif, TALK.gif, WAVE.gif и т. д. Они подключатся к персонажу без перекодирования в риг.",
                 10, muted, false);
         hint.setPadding(0, 0, 0, d(10));
         root.addView(hint);
@@ -312,6 +335,25 @@ public final class GalleryActivity extends Activity {
                         }).show();
     }
 
+    private void importAnimations() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("image/gif");
+        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        startActivityForResult(intent, REQUEST_ANIMATIONS);
+    }
+
+    private int countInstalledAnimations() {
+        File directory = new File(getFilesDir(), "animations");
+        if (!directory.isDirectory()) return 0;
+        int count = 0;
+        for (String clip : ANIMATION_CLIPS) {
+            if (new File(directory, clip + ".gif").isFile()) count++;
+        }
+        return count;
+    }
+
     private void importImages() {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
@@ -324,6 +366,25 @@ public final class GalleryActivity extends Activity {
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_ANIMATIONS) {
+            if (resultCode != RESULT_OK || data == null) return;
+            int added = 0;
+            int rejected = 0;
+            if (data.getClipData() != null) {
+                for (int i = 0; i < data.getClipData().getItemCount(); i++) {
+                    if (saveAnimation(data.getClipData().getItemAt(i).getUri())) added++;
+                    else rejected++;
+                }
+            } else if (data.getData() != null) {
+                if (saveAnimation(data.getData())) added++;
+                else rejected++;
+            }
+            String message = "Добавлено GIF: " + added;
+            if (rejected > 0) message += " · пропущено: " + rejected;
+            Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+            buildScreen();
+            return;
+        }
         if (requestCode != REQUEST_IMAGES || resultCode != RESULT_OK || data == null) return;
 
         int added = 0;
@@ -342,6 +403,97 @@ public final class GalleryActivity extends Activity {
             buildScreen();
         } else {
             Toast.makeText(this, "Новые изображения не добавлены.", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private boolean saveAnimation(Uri uri) {
+        if (uri == null) return false;
+        String displayName = queryDisplayName(uri);
+        if (displayName == null || !displayName.toLowerCase(Locale.ROOT).endsWith(".gif")) return false;
+        int dot = displayName.lastIndexOf('.');
+        String clipName = displayName.substring(0, dot).trim().toUpperCase(Locale.ROOT);
+        if (!ANIMATION_CLIPS.contains(clipName)) return false;
+
+        File directory = new File(getFilesDir(), "animations");
+        if (!directory.exists() && !directory.mkdirs()) return false;
+        File temporary = null;
+        File staged = null;
+        File target = new File(directory, clipName + ".gif");
+        File backup = new File(directory, clipName + ".gif.bak");
+        boolean movedOld = false;
+
+        try {
+            temporary = File.createTempFile(clipName + "_", ".tmp", directory);
+            long total = 0L;
+            try (InputStream input = getContentResolver().openInputStream(uri);
+                 FileOutputStream output = new FileOutputStream(temporary)) {
+                if (input == null) return false;
+                byte[] buffer = new byte[8192];
+                int read;
+                while ((read = input.read(buffer)) != -1) {
+                    total += read;
+                    if (total > MAX_GIF_BYTES) throw new IOException("GIF exceeds size limit");
+                    output.write(buffer, 0, read);
+                }
+                output.flush();
+            }
+
+            if (temporary.length() < 14 || !hasSafeGifHeader(temporary)) return false;
+            Movie movie;
+            try (InputStream input = new FileInputStream(temporary)) {
+                movie = Movie.decodeStream(input);
+            }
+            if (movie == null || movie.width() <= 0 || movie.height() <= 0
+                    || movie.duration() <= 0) return false;
+
+            staged = new File(directory, clipName + ".gif.new");
+            try (InputStream input = new FileInputStream(temporary);
+                 FileOutputStream output = new FileOutputStream(staged)) {
+                byte[] buffer = new byte[8192];
+                int read;
+                while ((read = input.read(buffer)) != -1) output.write(buffer, 0, read);
+                output.flush();
+            }
+
+            if (backup.exists() && !backup.delete()) return false;
+            if (target.exists()) {
+                movedOld = target.renameTo(backup);
+                if (!movedOld) return false;
+            }
+            if (!staged.renameTo(target)) {
+                if (movedOld) backup.renameTo(target);
+                return false;
+            }
+            if (movedOld) backup.delete();
+            return true;
+        } catch (OutOfMemoryError | Exception ignored) {
+            if (movedOld && !target.exists() && backup.exists()) backup.renameTo(target);
+            return false;
+        } finally {
+            if (temporary != null && temporary.exists()) temporary.delete();
+            if (staged != null && staged.exists()) staged.delete();
+        }
+    }
+
+    private boolean hasSafeGifHeader(File file) {
+        byte[] header = new byte[10];
+        try (InputStream input = new FileInputStream(file)) {
+            int offset = 0;
+            while (offset < header.length) {
+                int read = input.read(header, offset, header.length - offset);
+                if (read < 0) return false;
+                offset += read;
+            }
+            boolean signature = header[0] == 'G' && header[1] == 'I' && header[2] == 'F'
+                    && ((header[3] == '8' && header[4] == '7' && header[5] == 'a')
+                    || (header[3] == '8' && header[4] == '9' && header[5] == 'a'));
+            if (!signature) return false;
+            int width = (header[6] & 0xFF) | ((header[7] & 0xFF) << 8);
+            int height = (header[8] & 0xFF) | ((header[9] & 0xFF) << 8);
+            return width > 0 && height > 0 && width <= MAX_GIF_SIDE && height <= MAX_GIF_SIDE
+                    && (long) width * height <= MAX_GIF_PIXELS;
+        } catch (Exception ignored) {
+            return false;
         }
     }
 

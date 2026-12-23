@@ -7,6 +7,8 @@ import android.graphics.Movie;
 import android.opengl.GLES20;
 import android.opengl.GLUtils;
 import java.io.InputStream;
+import java.io.File;
+import java.io.FileInputStream;
 
 /**
  * Plays pre-rendered GIF character clips directly as one GL texture.
@@ -29,6 +31,9 @@ public final class AnimatedGifTexture {
     private long startedAt;
     private long lastUploadAttemptAt;
     private String currentAsset;
+    private String currentClipName;
+    private long currentFileTimestamp;
+    private long lastSourceCheckAt;
     private boolean textureAllocated;
 
     public AnimatedGifTexture(Context context) {
@@ -37,20 +42,36 @@ public final class AnimatedGifTexture {
 
     public void play(String clipName) {
         String requested = "animations/" + clipName + ".gif";
-        if (requested.equals(currentAsset)) return;
+        File customFile = getCustomClipFile(clipName);
+        long customModified = customFile.isFile() ? customFile.lastModified() : 0L;
+        if (requested.equals(currentAsset) && customModified == currentFileTimestamp) return;
 
         Movie next = null;
-        try (InputStream input = context.getAssets().open(requested)) {
-            next = Movie.decodeStream(input);
-        } catch (OutOfMemoryError error) {
-            // Keep the installed portrait/atlas fallback available on low-memory devices.
-        } catch (Exception ignored) {
-            // Missing or malformed clips are valid: renderer keeps the still/sprite fallback.
+        if (customFile.isFile()) {
+            try (InputStream input = new FileInputStream(customFile)) {
+                next = Movie.decodeStream(input);
+            } catch (OutOfMemoryError error) {
+                // Keep the bundled portrait/atlas fallback available on low-memory devices.
+            } catch (Exception ignored) {
+                // A failed user import must not prevent use of a bundled animation.
+            }
+        }
+        if (next == null) {
+            try (InputStream input = context.getAssets().open(requested)) {
+                next = Movie.decodeStream(input);
+            } catch (OutOfMemoryError error) {
+                // Keep the installed portrait/atlas fallback available on low-memory devices.
+            } catch (Exception ignored) {
+                // Missing or malformed clips are valid: renderer keeps the still/sprite fallback.
+            }
         }
 
         releaseBitmap();
         movie = next;
         currentAsset = requested;
+        currentClipName = clipName;
+        currentFileTimestamp = customModified;
+        lastSourceCheckAt = android.os.SystemClock.uptimeMillis();
         textureAllocated = false;
         lastUploadAttemptAt = 0L;
         if (movie == null || movie.width() <= 0 || movie.height() <= 0) return;
@@ -96,9 +117,18 @@ public final class AnimatedGifTexture {
     }
 
     public void update() {
+        long now = android.os.SystemClock.uptimeMillis();
+        if (currentClipName != null && now - lastSourceCheckAt >= 500L) {
+            lastSourceCheckAt = now;
+            File customFile = getCustomClipFile(currentClipName);
+            long modified = customFile.isFile() ? customFile.lastModified() : 0L;
+            if (modified != currentFileTimestamp) {
+                play(currentClipName);
+                return;
+            }
+        }
         if (movie == null || frameBitmap == null || textureId == 0) return;
 
-        long now = android.os.SystemClock.uptimeMillis();
         if (lastUploadAttemptAt != 0L
                 && now - lastUploadAttemptAt < FRAME_UPLOAD_INTERVAL_MS) {
             return;
@@ -148,6 +178,10 @@ public final class AnimatedGifTexture {
 
     public float getAspect() {
         return height <= 0 ? 1f : (float)width / (float)height;
+    }
+
+    private File getCustomClipFile(String clipName) {
+        return new File(new File(context.getFilesDir(), "animations"), clipName + ".gif");
     }
 
     private void releaseBitmap() {
