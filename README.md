@@ -1,25 +1,40 @@
-# PUKEY GODDESS SHOT TRICK — Native Android game engine
+# PUKEY GODDESS SHOT TRICK — Native Android game
 
-Version 0.10.0 is a native Java/OpenGL ES 2.0 mini-engine prototype.
+A compact custom Android game engine built in Java and OpenGL ES 2.0. The game loop, renderer, world simulation, input, character animation controller and HUD run natively. There is no WebView, browser runtime, HTML or JavaScript game layer.
 
-## Engine
-- Android Activity + GLSurfaceView; no WebView, HTML, JavaScript game runtime, or third-party game engine.
-- Custom OpenGL ES scene renderer, shaders, perspective camera, 3D room and interactive world.
-- Native Canvas HUD and pointer-ID based multi-touch input.
-- The default camera starts closer to the counter so the NPC is framed more clearly.
-- The external character-sheet fetch is removed. No internet permission or remote asset dependency.
-- The bartender is an independent procedural 3D character model; the user-supplied portrait remains the menu/dialogue close-up.
-- Character animation state controller now drives body bounce, arm lift, arm swing, hair sway and pose rotation.
-- Local quest state, collision, dialogue, puzzle and save/load remain native.
+## Native engine architecture (v0.11.0)
+
+- `MainActivity`: Android lifecycle, immersive landscape mode, pause/resume and save on pause.
+- `GameSurfaceView`: hardware-accelerated OpenGL ES 2.0 surface with a continuous frame loop.
+- `GameRenderer`: GLSL shaders, perspective camera, depth-buffered 3D room geometry, transparent world-space Famm billboard, HUD portrait cut-in and scene rendering.
+- `GameWorld`: player state, collision, proximity interaction, quest progression, mirror/secret-room state and SharedPreferences saves.
+- `GameInput`: thread-safe multi-source input, movement, camera yaw/pitch and interact events.
+- `GameHudView`: native Canvas HUD with independent pointer IDs for joystick, camera-look and sprint. Two or more fingers can move, look and sprint simultaneously.
+- `CharacterAnimator`: procedural state/clip controller for idle, listening, talk, greet, toast/salute, wave, think, laugh, point, nod, shrug, surprise, annoyed, worried, celebrate, shy and inspect.
+- `famm_portrait.webp`: supplied portrait used as a masked world-space 2D sprite behind the bar counter and as a dialogue/menu cut-in.
+
+## World and gameplay
+
+- First-person 3D gothic bar with a tiled floor, bar counter, bottle-shaped decorative props, shelves, neon pointed-arch windows, columns, side tables and lighting.
+- Famm is drawn in world coordinates behind the bar counter; the depth buffer makes the counter occlude the bottom of her sprite.
+- Native joystick movement, sprint, two-axis look and interact action support simultaneous pointers.
+- Three fantasy elixir artefacts are non-consumable quest keys. They activate a mirror and reveal a secret chamber.
+- The second area includes a painting, memory shard, small spirit, rune puzzle and ending dialogue.
+- Local save/load; no network permission and no external runtime downloads.
 
 ## Controls
-- Left thumb: walk and strafe.
-- Right thumb: camera look.
-- Third finger: sprint or interact.
-- Pointer IDs remain independent; releasing one finger does not cancel the others.
+
+- Left thumb joystick — move and strafe.
+- Right thumb — look left/right and up/down.
+- **БЕГ** — hold to sprint.
+- **E / ДЕЙСТВИЕ** — interact.
+- Tap dialogue panel to continue.
+- Back button opens pause menu.
 
 ## Build
-GitHub Actions uses Java 17, Android SDK 35 and Gradle 8.9; it uploads `Pukey-Goddess-Native-Android-debug-v0.10`.
 
-## Honest scope
-This version uses a custom character approximation with procedural neutral gestures. It does not contain proprietary original-game animation frames or voice recordings. The room remains an early prototype and needs on-device visual testing.
+GitHub Actions runs `gradle clean assembleDebug` with Java 17 and Android SDK 35. The artifact is named `Pukey-Goddess-Native-Android-debug-v0.11`.
+
+## Honest animation scope
+
+The renderer now places the supplied Famm artwork inside the actual 3D world instead of drawing a cuboid stand-in. The current portrait is still one image, animated by a procedural clip controller; it is not a full frame-by-frame original sprite atlas. I have not retrieved external animation packs or voice banks. This engine is ready for authorized, safe sprite sheets to be added later; it does not pretend the original animation set is present.
