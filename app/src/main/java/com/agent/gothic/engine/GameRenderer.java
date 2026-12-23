@@ -380,6 +380,13 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         drawBox(x + .64f, 2.40f + bob, z + .14f, .28f, .06f, .30f, .63f, .38f, .68f);
     }
 
+    // RGBA-compatible overload used by the low-poly offline fallback.
+    // The alpha slot is reserved; the fallback model itself is rendered opaque.
+    private void drawRotatedBox(float x, float y, float z, float sx, float sy, float sz,
+                                float angle, float r, float g, float b, float alpha) {
+        drawRotatedBox(x, y, z, sx, sy, sz, angle, r, g, b);
+    }
+
     private void drawRotatedBox(float x, float y, float z, float sx, float sy, float sz,
                                 float angle, float r, float g, float b) {
         Matrix.setIdentityM(model, 0);
