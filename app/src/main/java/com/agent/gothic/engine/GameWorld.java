@@ -11,6 +11,7 @@ public final class GameWorld {
     private float playerX = 7f;
     private float playerZ = 8.6f;
     private float yaw = -(float)Math.PI / 2f;
+    private float pitch;
     private boolean menu = true;
     private boolean paused;
     private boolean dialogueOpen;
@@ -77,6 +78,7 @@ public final class GameWorld {
     public synchronized float getPlayerX() { return playerX; }
     public synchronized float getPlayerZ() { return playerZ; }
     public synchronized float getYaw() { return yaw; }
+    public synchronized float getPitch() { return pitch; }
     public synchronized CharacterAnimator getAnimator() { return animator; }
 
     public synchronized boolean isFammNear() {
@@ -87,9 +89,12 @@ public final class GameWorld {
         if (menu || paused || dialogueOpen || puzzleOpen) return;
         float turn = input.consumeTurn();
         yaw += turn;
+        pitch = Math.max(-.48f, Math.min(.48f, pitch + input.consumePitch()));
         float speed = (input.sprint ? 4.0f : 2.45f) * Math.max(0f, Math.min(dt, .05f));
         float forward = input.forward;
         float side = input.strafe;
+        float magnitude = (float)Math.hypot(forward, side);
+        if (magnitude > 1f) { forward /= magnitude; side /= magnitude; }
         float fx = (float)Math.cos(yaw);
         float fz = (float)Math.sin(yaw);
         float sx = -fz;
@@ -290,7 +295,7 @@ public final class GameWorld {
 
     public synchronized void save() {
         prefs.edit()
-                .putFloat("x", playerX).putFloat("z", playerZ).putFloat("yaw", yaw)
+                .putFloat("x", playerX).putFloat("z", playerZ).putFloat("yaw", yaw).putFloat("pitch", pitch)
                 .putInt("elixirs", elixirMask)
                 .putBoolean("mirror", mirrorOpened)
                 .putBoolean("secret", secretOpen)
@@ -306,6 +311,7 @@ public final class GameWorld {
         playerX = prefs.getFloat("x", playerX);
         playerZ = prefs.getFloat("z", playerZ);
         yaw = prefs.getFloat("yaw", yaw);
+        pitch = prefs.getFloat("pitch", pitch);
         if (!prefs.getBoolean("native_spawn_close_v1", false)) {
             playerX = 7f;
             playerZ = 8.6f;
