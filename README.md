@@ -2,7 +2,7 @@
 
 A first-person fantasy exploration game built in Java and OpenGL ES 2.0. Rendering, input, character state, dialogue, puzzle logic and save data run natively on Android. There is no WebView or browser game layer.
 
-## Native engine (v0.13.0)
+## Native engine (v0.14.0)
 
 - `MainActivity`: immersive landscape mode, Android lifecycle and pause/resume.
 - `GameSurfaceView`: continuous OpenGL ES 2.0 rendering surface.
@@ -12,7 +12,8 @@ A first-person fantasy exploration game built in Java and OpenGL ES 2.0. Renderi
 - `GameHudView`: native Canvas controls with independent pointer IDs, so movement, looking and sprinting can be used at the same time.
 - `CharacterAnimator`: idle, listening, talk, greet, wave, think, laugh, point, nod, shrug, surprise, annoyed, worried, celebrate, shy and inspect states.
 - `CharacterSpriteAtlas`: optional frame-based animation player with per-frame timing and loop/one-shot playback.
-- `famm_portrait.webp`: still-image fallback while a real transparent frame atlas is not installed.
+- `famm_portrait.webp`: in-world still fallback.
+- `famm_dialogue.webp`: portrait crop from the image supplied for this project, shown on the menu and beside dialogue.
 
 ## Story loop
 
@@ -33,7 +34,7 @@ To enable frame-by-frame character art, place these files in `app/src/main/asset
 
 Each animation key must match a `CharacterAnimator.Clip` name. Every frame contains `x`, `y`, `w`, `h`, and optional `durationMs`. Animations can loop or play once. Missing clips fall back to IDLE; a missing or invalid atlas falls back to the portrait.
 
-**Honest asset status:** the atlas player is implemented, but this repository still has no full frame-by-frame artwork. The template rectangles are examples only. Famm therefore still uses the single portrait image until real, suitable animation frames are supplied.
+**Honest asset status:** the supplied illustration is a static portrait, not an animation sheet. The atlas player is implemented, but this repository still has no full frame-by-frame artwork. The template rectangles are examples only. Famm therefore still uses the single portrait image until real, suitable animation frames are supplied.
 
 ## Controls
 
@@ -46,4 +47,4 @@ Each animation key must match a `CharacterAnimator.Clip` name. Every frame conta
 
 ## Build
 
-GitHub Actions runs `gradle clean assembleDebug` with Java 17 and Android SDK 35. The debug APK artifact is named `Pandemonium-Native-Android-debug-v0.13`.
+GitHub Actions runs `gradle clean assembleDebug` with Java 17 and Android SDK 35. The debug APK artifact is named `Pandemonium-Native-Android-debug-v0.14`.

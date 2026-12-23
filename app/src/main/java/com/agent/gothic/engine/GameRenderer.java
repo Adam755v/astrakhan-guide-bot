@@ -127,7 +127,6 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         drawProps();
         int characterTexture = activeCharacterTexture();
         if (!world.isMenu() && characterTexture != 0) drawWorldFamm(pose);
-        if (characterTexture != 0 && (world.isMenu() || world.hasDialogue())) drawPortrait(pose);
     }
 
     private void drawRoom() {

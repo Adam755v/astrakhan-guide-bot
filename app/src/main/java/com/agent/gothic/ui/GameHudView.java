@@ -2,6 +2,10 @@ package com.agent.gothic.ui;
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Path;
+import java.io.InputStream;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
@@ -12,6 +16,7 @@ import com.agent.gothic.engine.GameWorld;
 
 public final class GameHudView extends View {
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private Bitmap fammDialoguePortrait;
     private final GameWorld world;
     private final GameInput input;
     private float density;
@@ -33,6 +38,56 @@ public final class GameHudView extends View {
         density = getResources().getDisplayMetrics().density;
         setLayerType(View.LAYER_TYPE_HARDWARE, null);
         setFocusable(true);
+        loadFammDialoguePortrait(context);
+    }
+
+    private void loadFammDialoguePortrait(Context context) {
+        try (InputStream stream = context.getAssets().open("famm_dialogue.webp")) {
+            BitmapFactory.Options options = new BitmapFactory.Options();
+            options.inScaled = false;
+            fammDialoguePortrait = BitmapFactory.decodeStream(stream, null, options);
+        } catch (Exception ignored) {
+            fammDialoguePortrait = null;
+        }
+    }
+
+    private void drawFammPortrait(Canvas canvas, float top, float bottom, boolean showName) {
+        if (fammDialoguePortrait == null) return;
+        float portraitHeight = Math.min(bottom - top, height * .70f);
+        float aspect = (float) fammDialoguePortrait.getWidth()
+                / Math.max(1, fammDialoguePortrait.getHeight());
+        float portraitWidth = portraitHeight * aspect;
+        float right = width - d(22);
+        RectF frame = new RectF(right - portraitWidth, bottom - portraitHeight,
+                right, bottom);
+
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(0xFF160B20);
+        canvas.drawRoundRect(frame, d(14), d(14), p);
+        Path clip = new Path();
+        clip.addRoundRect(frame, d(14), d(14), Path.Direction.CW);
+        int save = canvas.save();
+        canvas.clipPath(clip);
+        p.setAlpha(255);
+        canvas.drawBitmap(fammDialoguePortrait, null, frame, p);
+        canvas.restoreToCount(save);
+
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(d(2));
+        p.setColor(0xFFFF9BD1);
+        canvas.drawRoundRect(frame, d(14), d(14), p);
+        p.setStyle(Paint.Style.FILL);
+
+        if (showName) {
+            RectF name = new RectF(frame.left + d(8), frame.top + d(8),
+                    frame.left + d(78), frame.top + d(32));
+            panel(canvas, name, 0xD9160E21, 0xCCF58FC8);
+            p.setTextAlign(Paint.Align.CENTER);
+            p.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            p.setTextSize(d(9));
+            p.setColor(0xFFFFD8EF);
+            canvas.drawText("ФАММ", name.centerX(), name.centerY() + d(3), p);
+        }
     }
 
     private float d(float value) { return value * density; }
@@ -54,21 +109,22 @@ public final class GameHudView extends View {
 
     private void drawMenu(Canvas c) {
         p.setColor(0xB9090412); c.drawRect(0,0,width,height,p);
+        drawFammPortrait(c, height * .12f, height * .90f, false);
         p.setTextAlign(Paint.Align.CENTER);
         p.setTypeface(android.graphics.Typeface.create("serif", android.graphics.Typeface.BOLD));
         p.setTextSize(d(36)); p.setColor(0xFFFF76BD);
-        c.drawText("PANDÆMONIUM", width*.5f, height*.28f, p);
+        c.drawText("PANDÆMONIUM", width*.38f, height*.28f, p);
         p.setTextSize(d(22)); p.setColor(0xFFF4D9EA);
-        c.drawText("THE MIRROR OF LOST MEMORIES", width*.5f, height*.28f+d(32), p);
+        c.drawText("THE MIRROR OF LOST MEMORIES", width*.38f, height*.28f+d(32), p);
         p.setTextSize(d(11)); p.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         p.setColor(0xFFD7A2CF);
-        c.drawText("STORY EXPLORATION · NATIVE 3D", width*.5f, height*.28f+d(65), p);
-        startRect.set(width*.5f-d(142),height*.66f,width*.5f+d(142),height*.66f+d(54));
+        c.drawText("STORY EXPLORATION · NATIVE 3D", width*.38f, height*.28f+d(65), p);
+        startRect.set(width*.38f-d(142),height*.66f,width*.38f+d(142),height*.66f+d(54));
         panel(c,startRect,0xF04C1E48,0xFFFFA9D6);
         p.setColor(Color.WHITE);p.setTextSize(d(15));p.setTextAlign(Paint.Align.CENTER);
-        c.drawText("НАЧАТЬ ИСТОРИЮ",width*.5f,height*.66f+d(34),p);
+        c.drawText("НАЧАТЬ ИСТОРИЮ",width*.38f,height*.66f+d(34),p);
         p.setColor(0xFFC9B5D0);p.setTextSize(d(10));
-        c.drawText("Собственный Android / OpenGL ES 2.0 engine",width*.5f,height*.66f+d(82),p);
+        c.drawText("Собственный Android / OpenGL ES 2.0 engine",width*.38f,height*.66f+d(82),p);
     }
 
     private void drawHud(Canvas c) {
@@ -155,6 +211,7 @@ public final class GameHudView extends View {
         p.setTypeface(android.graphics.Typeface.create("serif",android.graphics.Typeface.NORMAL));
         p.setTextSize(d(14));p.setColor(0xFFFFF0FA);
         drawWrapped(c,world.getDialogueLine(),box.left+d(14),box.top+d(48),box.width()-d(28),d(19));
+        drawFammPortrait(c, height * .25f, height - d(18), true);
         p.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);p.setTextSize(d(8));p.setTextAlign(Paint.Align.RIGHT);
         p.setColor(0xFFD2A9CC);c.drawText("НАЖМИ ДЛЯ ПРОДОЛЖЕНИЯ",box.right-d(12),box.bottom-d(10),p);
     }
