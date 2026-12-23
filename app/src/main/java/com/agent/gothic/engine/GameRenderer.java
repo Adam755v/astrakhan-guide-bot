@@ -247,31 +247,6 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         GLES20.glUseProgram(colorProgram);
     }
 
-    // RGBA-compatible overload used by the low-poly offline fallback.
-    // The alpha slot is reserved; the fallback model itself is rendered opaque.
-    private void drawRotatedBox(float x, float y, float z, float sx, float sy, float sz,
-                                float angle, float r, float g, float b, float alpha) {
-        drawRotatedBox(x, y, z, sx, sy, sz, angle, r, g, b);
-    }
-
-    private void drawRotatedBox(float x, float y, float z, float sx, float sy, float sz,
-                                float angle, float r, float g, float b) {
-        Matrix.setIdentityM(model, 0);
-        Matrix.translateM(model, 0, x, y, z);
-        Matrix.rotateM(model, 0, angle, 0f, 0f, 1f);
-        Matrix.scaleM(model, 0, sx, sy, sz);
-        Matrix.multiplyMM(mvp, 0, viewProjection, 0, model, 0);
-        GLES20.glUniformMatrix4fv(uMvp, 1, false, mvp, 0);
-        GLES20.glUniform4f(uColor, r, g, b, 1f);
-        cubeBuffer.position(0);
-        GLES20.glEnableVertexAttribArray(aPos);
-        GLES20.glVertexAttribPointer(aPos, 3, GLES20.GL_FLOAT, false, 24, cubeBuffer);
-        cubeBuffer.position(3);
-        GLES20.glEnableVertexAttribArray(aNormal);
-        GLES20.glVertexAttribPointer(aNormal, 3, GLES20.GL_FLOAT, false, 24, cubeBuffer);
-        GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, 36);
-    }
-
     private void drawProps() {
         // Three non-consumable fantasy keys: glowing vessels.
         float[][] p = {{2.5f, 8.4f}, {11.2f, 9.6f}, {10.8f, 3.0f}};
@@ -338,11 +313,11 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         GLES20.glUseProgram(spriteProgram);
 
         float aspect = portrait == null ? .68f : (float)portrait.getWidth() / Math.max(1, portrait.getHeight());
-        float spriteHeight = world.isMenu() ? 1.45f : 1.52f;
+        float spriteHeight = world.isMenu() ? 1.35f : .98f;
         float screenAspect = (float)width / (float)height;
         float spriteWidth = spriteHeight * aspect / screenAspect;
-        float centerX = world.isMenu() ? 0f : .64f;
-        float bottom = -1.02f + pose.offsetY;
+        float centerX = world.isMenu() ? 0f : .76f;
+        float bottom = world.isMenu() ? -1.02f + pose.offsetY : -.99f + pose.offsetY * .35f;
         float cx = centerX + pose.offsetX;
         float cy = bottom + spriteHeight * .5f;
         float halfW = spriteWidth * .5f * pose.scale;
