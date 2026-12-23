@@ -1,20 +1,17 @@
-# VEIL BAR: PANDÆMONIUM — Android 3D adventure
+# PUKEY GODDESS SHOT TRICK — Android fan project
 
-An original, offline gothic-fantasy exploration game built as a native Android shell with a WebGL scene and an animated inline SVG hostess. This is an independent game concept, not a reconstruction of another game's proprietary characters, art, dialogue, code, music, or unsafe mechanics.
+An offline Android fan-game prototype centred on Famm Sul and a walkable gothic neon bar. It uses the character portrait supplied by the project owner. The bar is rendered in WebGL; Famm appears as a separate 2D portrait layer.
 
-## Version 0.4.0
+## Version 0.5.0
 
-- Native Android app with hardware-accelerated WebView, portrait-safe UI, and **landscape gameplay**.
-- First-person WebGL bar scene with a tiled floor, wall geometry, shelves, counter, columns, furniture, lanterns and a minimap.
-- Walk, turn, sprint and touch-drag camera controls; camera bob while moving and animated ambient dust.
-- Collision against walls and selected furniture.
-- Original 2D SVG character rig with separated head, hair, body and arm groups; idle movement, blinking, mouth movement, talking, happy, surprised and annoyed states.
-- Proximity interaction and branching dialogue.
-- Main quest: find three seal fragments, activate the mirror, enter a hidden room.
-- Hidden-room exploration: painting, memory shard, small spirit and a rune-memory altar puzzle.
-- The rune puzzle shows a sequence and asks the player to repeat it; successful completion unlocks the final dialogue.
-- Quest journal, local autosave/manual save, and optional synthesized sound effects.
-- No network permission, remote asset loading, or image-generation dependency.
+- Android app, landscape gameplay, hardware-accelerated WebView, offline assets.
+- First-person WebGL bar: walls, floor, counter, shelves, columns, furniture, lamps, collision, minimap.
+- Walk, turn, sprint, touch-drag camera, camera bob, atmospheric particles.
+- Famm portrait from the supplied image, displayed in the main menu and during nearby dialogue.
+- Character presentation states: idle sway, talking motion, happy, surprised, annoyed, and blink overlay.
+- Proximity interaction, dialogue, journal, local autosave/manual save, optional synthesized sound effects.
+- Three collectible fantasy elixirs act as magical keys to activate the mirror; they are not consumed.
+- Hidden room, painting, memory shard, small spirit, and a rune-memory sequence puzzle.
 
 ## Controls
 
@@ -22,19 +19,19 @@ An original, offline gothic-fantasy exploration game built as a native Android s
 - ◀ / ▶ — turn.
 - **БЕГ** — sprint while held.
 - Drag the 3D view — turn the camera.
-- E / on-screen E — interact with a nearby object.
+- E / on-screen E — interact with nearby objects.
 - ЖУРНАЛ — view objectives.
 - ЗВУК — toggle synthesized sound effects.
 - СОХРАНИТЬ — save progress.
 
-Desktop testing: WASD or arrow keys, Shift to sprint, E to interact.
+Desktop: WASD or arrow keys, Shift to sprint, E to interact.
 
 ## Build
 
 GitHub Actions workflow: `.github/workflows/android.yml`
 
-It runs `gradle clean assembleDebug` and uploads the debug APK as `Veil-Bar-Android-debug`.
+It runs `gradle clean assembleDebug` and uploads the debug APK as `Pukey-Goddess-Android-debug-v0.5`.
 
 ## Current scope
 
-This is a playable adventure slice with one detailed main bar area and one unlockable secret room. The hostess has procedural rig-style movement and expression states; it does not contain hand-drawn frame-by-frame animation for every action or recorded voice acting. Additional zones, quests, dialogue and animation frames remain future content.
+This is an early playable adventure slice, not a finished remake. Famm is displayed using the supplied portrait crop with procedural presentation animations; this is not yet a full frame-by-frame animation set. Additional rooms, character poses, expressions, dialogue, sound and story events remain to be implemented.
