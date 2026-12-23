@@ -142,6 +142,7 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         GLES20.glEnable(GLES20.GL_DEPTH_TEST);
         drawRoom();
         drawProps();
+        drawAmbientMagic((float)(now * 1.0e-9));
         int characterTexture = activeCharacterTexture();
         if (!world.isMenu() && characterTexture != 0) drawWorldFamm(pose);
     }
@@ -396,7 +397,8 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
             float bob = (float)Math.sin(now * 1.8f + i * 1.7f) * .045f;
             drawBox(x, .12f, z, .72f, .12f, .72f, .24f, .12f, .31f);
             drawBox(x, .22f, z, .54f, .055f, .54f, .56f, .29f, .54f);
-            drawBox(x, .42f + bob, z, .30f, .30f, .30f, c[0] * .55f, c[1] * .55f, c[2] * .55f);
+            drawRotatedBoxY(x, .42f + bob, z, .30f, .30f, .30f,
+                    now * 38f + i * 120f, c[0] * .55f, c[1] * .55f, c[2] * .55f);
             drawBox(x, .62f + bob, z, .17f, .17f, .17f, c[0], c[1], c[2]);
             drawBox(x, .77f + bob, z, .085f, .12f, .085f, .92f, .78f, .94f);
             drawBox(x - .29f, .28f, z, .055f, .12f, .055f, c[0] * .8f, c[1] * .8f, c[2] * .8f);
@@ -404,10 +406,11 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         }
         // Magic mirror.
         drawBox(12.4f, 1.55f, 2.15f, .22f, 2.65f, 1.45f, .30f, .15f, .35f);
-        drawBox(12.25f, 1.55f, 2.10f, .08f, 2.34f, 1.17f,
-                world.isMirrorOpened() ? .75f : .38f,
-                world.isMirrorOpened() ? .48f : .25f,
-                world.isMirrorOpened() ? .93f : .52f);
+        float mirrorPulse = .5f + .5f * (float)Math.sin(now * (world.isMirrorOpened() ? 3.2f : 1.35f));
+        float mirrorPower = world.isMirrorOpened() ? .68f + mirrorPulse * .22f : .34f + mirrorPulse * .08f;
+        drawRotatedBoxY(12.25f, 1.55f, 2.10f, .08f, 2.34f, 1.17f,
+                (float)Math.sin(now * .7f) * 1.8f,
+                mirrorPower, mirrorPower * .66f, Math.min(1f, mirrorPower + .18f));
         if (!world.isSecretOpen()) {
             drawBox(14.15f, 1.8f, 6.8f, .18f, 3.5f, 1.25f, .32f, .14f, .36f);
             drawBox(14.03f, 1.75f, 6.8f, .10f, 3.1f, 1.0f, .16f, .08f, .22f);
@@ -421,14 +424,73 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
                 drawBox(16.10f, 1.75f, 3.50f, .06f, 1.18f, .78f, .23f, .12f, .28f);
             }
             if (!world.isMemoryFound()) {
+                float memoryBob = (float)Math.sin(now * 2.4f) * .10f;
+                float memoryPulse = .72f + .22f * (float)Math.sin(now * 4.1f);
                 drawBox(17.1f, .25f, 7f, .42f, .10f, .42f, .30f, .2f, .42f);
-                drawBox(17.1f, .57f, 7f, .20f, .42f, .20f, .5f, .65f, 1f);
+                drawRotatedBoxY(17.1f, .57f + memoryBob, 7f, .20f, .42f, .20f,
+                        now * 58f, .5f * memoryPulse, .65f * memoryPulse, memoryPulse);
             }
             if (!world.isSpiritFreed()) {
                 drawBox(15.7f, .85f, 9f, .24f, .24f, .24f, .33f, .88f, .82f);
             }
             drawBox(17f, .25f, 4.3f, 1.0f, .18f, .82f, .35f, .22f, .42f);
         }
+    }
+
+    /** Small looping motes keep the character, sigils and mirror visibly alive without external art. */
+    private void drawAmbientMagic(float time) {
+        // A slow orbit of tiny motes around Famm's portrait.
+        for (int i = 0; i < 7; i++) {
+            float phase = time * (0.72f + (i % 3) * .11f) + i * 0.8976f;
+            float x = 7.0f + (float)Math.cos(phase) * (.54f + (i % 2) * .12f);
+            float y = 1.0f + (i * .29f + time * .24f) % 2.35f;
+            float z = 2.48f + (float)Math.sin(phase) * .07f;
+            float pulse = .026f + .012f * (float)Math.sin(time * 4f + i);
+            drawBox(x, y, z, pulse, pulse * 1.35f, pulse,
+                    .62f + .30f * (float)Math.sin(phase),
+                    .28f, .78f);
+        }
+
+        // Floating particles spiral around the mirror; the effect brightens when unlocked.
+        float mirrorIntensity = world.isMirrorOpened() ? 1f : .55f;
+        for (int i = 0; i < 4; i++) {
+            float phase = time * 1.25f + i * (float)(Math.PI * .5);
+            float x = 12.25f + (float)Math.cos(phase) * .48f;
+            float y = 1.55f + (float)Math.sin(phase * .82f) * .82f;
+            float size = .025f + .012f * (float)Math.sin(time * 3f + i);
+            drawBox(x, y, 1.83f, size, size, size,
+                    .48f * mirrorIntensity, .28f * mirrorIntensity,
+                    .86f * mirrorIntensity);
+        }
+
+        // The hidden memory chamber gets its own drifting blue motes after it opens.
+        if (world.isSecretOpen()) {
+            for (int i = 0; i < 3; i++) {
+                float phase = time * .9f + i * 2.0944f;
+                float x = 17.1f + (float)Math.cos(phase) * .38f;
+                float y = 1.0f + (float)Math.sin(phase * 1.3f) * .48f;
+                float z = 7.0f + (float)Math.sin(phase) * .32f;
+                drawBox(x, y, z, .035f, .045f, .035f, .34f, .72f, 1f);
+            }
+        }
+    }
+
+    private void drawRotatedBoxY(float x, float y, float z, float sx, float sy, float sz,
+                                 float angleDegrees, float r, float g, float b) {
+        Matrix.setIdentityM(model, 0);
+        Matrix.translateM(model, 0, x, y, z);
+        Matrix.rotateM(model, 0, angleDegrees, 0f, 1f, 0f);
+        Matrix.scaleM(model, 0, sx, sy, sz);
+        Matrix.multiplyMM(mvp, 0, viewProjection, 0, model, 0);
+        GLES20.glUniformMatrix4fv(uMvp, 1, false, mvp, 0);
+        GLES20.glUniform4f(uColor, r, g, b, 1f);
+        cubeBuffer.position(0);
+        GLES20.glEnableVertexAttribArray(aPos);
+        GLES20.glVertexAttribPointer(aPos, 3, GLES20.GL_FLOAT, false, 24, cubeBuffer);
+        cubeBuffer.position(3);
+        GLES20.glEnableVertexAttribArray(aNormal);
+        GLES20.glVertexAttribPointer(aNormal, 3, GLES20.GL_FLOAT, false, 24, cubeBuffer);
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, 36);
     }
 
     private void drawBox(float x, float y, float z, float sx, float sy, float sz,
