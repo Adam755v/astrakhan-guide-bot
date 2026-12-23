@@ -117,7 +117,7 @@
 <button class="ctrl" id="up">▲</button><button class="ctrl" id="left">◀</button><button class="ctrl" id="down">▼</button><button class="ctrl" id="right">▶</button><button class="ctrl" id="sprint">БЕГ</button></div></div>
 <button id="interact">E<br>ОСМОТРЕТЬ</button>
 <div id="menu"><div class="sub">A GOTHIC HELL-BAR FAN ADVENTURE</div><h1>PUKEY GODDESS<span>SHOT TRICK</span></h1><div class="sub">THE PANDÆMONIUM</div><div class="cover avatar-mount"></div><button class="action" id="start">ВОЙТИ В БАР</button><button class="action" id="rules" style="background:linear-gradient(120deg,#382447,#21132c)">КАК ИГРАТЬ</button><div class="note">Исследуй трёхмерный бар, находи забытые реликвии и разговаривай с Ноксой. Управление: кнопки на экране или WASD. Перетаскивай экран, чтобы осмотреться.</div></div>
-<div id="help"><div id="helpbox"><h2>Пандемониум</h2>Перед тобой полноценная трёхмерная сцена бара от первого лица. Исследуй комнаты, подходи к предметам и нажимай E. Собери три фрагмента печати, найди зеркало и поговори с Ноксой. Управление: ▲/▼ — движение, ◀/▶ — поворот; свайп по экрану — обзор; на ПК — WASD и E.<br><button id="closeHelp">ПОНЯТНО</button></div></div>
+<div id="help"><div id="helpbox"><h2>Пандемониум</h2>Перед тобой полноценная трёхмерная сцена бара от первого лица. Исследуй комнаты, подходи к предметам и нажимай E. Найди три магических эликсира, активируй зеркало и поговори с Фамм Суль. Управление: ▲/▼ — движение, ◀/▶ — поворот; свайп по экрану — обзор; на ПК — WASD и E.<br><button id="closeHelp">ПОНЯТНО</button></div></div>
 <div id="puzzle"><div id="puzzlebox"><div class="eyebrow">THE MEMORY SEAL</div><h2>Алтарь трёх рун</h2><p id="puzzlePrompt">Запомни последовательность символов.</p><div id="puzzleSymbols"><span id="sym0">✦</span><span id="sym1">◇</span><span id="sym2">☾</span></div><div id="puzzleChoices"><button data-rune="0">✦</button><button data-rune="1">◇</button><button data-rune="2">☾</button></div><button id="puzzleClose">ВЫЙТИ</button></div></div><div id="journal"><div id="journalbox"><div class="eyebrow">PANDÆMONIUM ARCHIVE</div><h2>Журнал путешественника</h2><div id="journalText"></div><button id="closeJournal">ЗАКРЫТЬ</button></div></div>
 <script>const $=id=>document.getElementById(id);
 const avatarMarkup='<img class="famm-portrait" src="famm_portrait.webp" alt="Фамм Суль">';
@@ -387,7 +387,7 @@ function chooseRune(value){
  if(puzzleInput.length===puzzleSequence.length){
   altarSolved=true;endingUnlocked=true;const altar=objects.find(o=>o.id==="altar");if(altar)altar.taken=true;
   closePuzzle();buildScene();saveGame();updateJournal();
-  showSpeech(["Четыре руны вспыхивают одна за другой. Алтарь открывает запечатанный фрагмент истории.","«Ты смог услышать то, что бар пытался забыть. Теперь я помню.»"],()=>{toast("ПЕЧАТЬ ПАМЯТИ ВОССТАНОВЛЕНА");$("objective").textContent="Вернись к Фамм и поговори с ней."},"happy");
+  showSpeech(["Четыре руны вспыхивают одна за другой. Алтарь раскрывает скрытую историю Пандемониума.","«Ты смог услышать то, что бар пытался забыть. Теперь я помню.»"],()=>{toast("ПАМЯТЬ ВОССТАНОВЛЕНА");$("objective").textContent="Вернись к Фамм и поговори с ней."},"happy");
  }else $("puzzlePrompt").textContent="Верно. Осталось символов: "+(puzzleSequence.length-puzzleInput.length);
 }
 $("puzzleChoices").querySelectorAll("button").forEach(b=>b.onclick=()=>chooseRune(Number(b.dataset.rune)));
