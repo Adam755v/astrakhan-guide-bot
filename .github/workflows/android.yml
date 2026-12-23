@@ -30,12 +30,14 @@ jobs:
           gradle-version: '8.9'
       - name: Validate character asset packer
         run: python -m py_compile pack_famm_rig.py
+      - name: Validate GIF animation assets
+        run: python tools/validate_animation_assets.py
       - name: Build debug APK
         run: gradle --no-daemon clean assembleDebug
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Pandemonium-Native-Android-debug-v0.21.0
+          name: Pandemonium-Native-Android-debug-v0.22.0
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14

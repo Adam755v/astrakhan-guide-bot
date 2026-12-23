@@ -16,6 +16,7 @@ import java.io.InputStream;
 public final class AnimatedGifTexture {
     private static final int MAX_TEXTURE_SIDE = 768;
     private static final long MAX_BITMAP_PIXELS = 768L * 768L;
+    private static final long FRAME_UPLOAD_INTERVAL_MS = 33L;
 
     private final Context context;
     private Movie movie;
@@ -26,6 +27,7 @@ public final class AnimatedGifTexture {
     private int height;
     private float drawScale = 1f;
     private long startedAt;
+    private long lastUploadAttemptAt;
     private String currentAsset;
     private boolean textureAllocated;
 
@@ -40,13 +42,17 @@ public final class AnimatedGifTexture {
         Movie next = null;
         try (InputStream input = context.getAssets().open(requested)) {
             next = Movie.decodeStream(input);
+        } catch (OutOfMemoryError error) {
+            // Keep the installed portrait/atlas fallback available on low-memory devices.
         } catch (Exception ignored) {
-            // Missing clips are valid: renderer keeps the existing still/sprite fallback.
+            // Missing or malformed clips are valid: renderer keeps the still/sprite fallback.
         }
 
         releaseBitmap();
         movie = next;
         currentAsset = requested;
+        textureAllocated = false;
+        lastUploadAttemptAt = 0L;
         if (movie == null || movie.width() <= 0 || movie.height() <= 0) return;
 
         int sourceWidth = movie.width();
@@ -85,35 +91,71 @@ public final class AnimatedGifTexture {
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
-        textureAllocated = false;
         startedAt = android.os.SystemClock.uptimeMillis();
         update();
     }
 
     public void update() {
         if (movie == null || frameBitmap == null || textureId == 0) return;
+
+        long now = android.os.SystemClock.uptimeMillis();
+        if (lastUploadAttemptAt != 0L
+                && now - lastUploadAttemptAt < FRAME_UPLOAD_INTERVAL_MS) {
+            return;
+        }
+        lastUploadAttemptAt = now;
+
         int duration = movie.duration();
         int time = duration > 0
-                ? (int)((android.os.SystemClock.uptimeMillis() - startedAt) % duration) : 0;
-        movie.setTime(time);
-        frameBitmap.eraseColor(android.graphics.Color.TRANSPARENT);
-        movie.draw(frameCanvas, 0f, 0f);
-        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, textureId);
-        if (!textureAllocated) {
-            GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, frameBitmap, 0);
-            textureAllocated = true;
-        } else {
-            GLUtils.texSubImage2D(GLES20.GL_TEXTURE_2D, 0, 0, 0, frameBitmap);
+                ? (int)((now - startedAt) % duration) : 0;
+
+        try {
+            movie.setTime(time);
+            frameBitmap.eraseColor(android.graphics.Color.TRANSPARENT);
+            movie.draw(frameCanvas, 0f, 0f);
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, textureId);
+
+            boolean hadAllocatedTexture = textureAllocated;
+            if (!textureAllocated) {
+                GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, frameBitmap, 0);
+            } else {
+                GLUtils.texSubImage2D(GLES20.GL_TEXTURE_2D, 0, 0, 0, frameBitmap);
+            }
+
+            int glError = GLES20.glGetError();
+            if (glError == GLES20.GL_NO_ERROR) {
+                textureAllocated = true;
+            } else {
+                textureAllocated = hadAllocatedTexture;
+                if (glError == GLES20.GL_OUT_OF_MEMORY) {
+                    textureAllocated = false;
+                    releaseBitmap();
+                    movie = null;
+                }
+            }
+        } catch (OutOfMemoryError | RuntimeException error) {
+            textureAllocated = false;
+            releaseBitmap();
+            movie = null;
         }
     }
 
-    public boolean isReady() { return movie != null && frameBitmap != null; }
+    public boolean isReady() {
+        return movie != null && frameBitmap != null && textureAllocated;
+    }
+
     public int getTextureId() { return textureId; }
-    public float getAspect() { return height <= 0 ? 1f : (float)width / (float)height; }
+
+    public float getAspect() {
+        return height <= 0 ? 1f : (float)width / (float)height;
+    }
 
     private void releaseBitmap() {
         if (frameBitmap != null && !frameBitmap.isRecycled()) frameBitmap.recycle();
         frameBitmap = null;
         frameCanvas = null;
+        width = 0;
+        height = 0;
+        drawScale = 1f;
     }
 }
