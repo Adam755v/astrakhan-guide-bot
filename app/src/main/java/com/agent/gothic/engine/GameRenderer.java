@@ -105,10 +105,14 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         CharacterAnimator.Pose pose = world.getAnimator().update(dt);
 
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT | GLES20.GL_DEPTH_BUFFER_BIT);
+        float yaw = world.getYaw();
+        float pitch = world.getPitch();
+        float cp = (float)Math.cos(pitch);
         Matrix.setLookAtM(view, 0,
                 world.getPlayerX(), 1.62f, world.getPlayerZ(),
-                world.getPlayerX() + (float)Math.cos(world.getYaw()), 1.62f,
-                world.getPlayerZ() + (float)Math.sin(world.getYaw()),
+                world.getPlayerX() + (float)Math.cos(yaw) * cp,
+                1.62f + (float)Math.sin(pitch),
+                world.getPlayerZ() + (float)Math.sin(yaw) * cp,
                 0f, 1f, 0f);
         Matrix.multiplyMM(viewProjection, 0, projection, 0, view, 0);
 
