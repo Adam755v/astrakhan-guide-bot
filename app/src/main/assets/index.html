@@ -52,6 +52,31 @@
 #hostess.blink:before,#hostess.blink:after{opacity:.9}
 .cover.avatar-mount{display:flex;align-items:flex-end;justify-content:center;overflow:hidden;padding:0 8px}
 .cover.avatar-mount .famm-portrait{width:100%;height:100%;object-fit:cover;object-position:center 25%;mask-image:radial-gradient(ellipse at center,#000 58%,transparent 94%)}
+
+/* Famm's procedural clip controller: short authored beats, not a single endless sway. */
+#hostess.clip-idle .famm-portrait{animation:famm-idle 3.6s ease-in-out infinite}
+#hostess.clip-talk .famm-portrait{animation:famm-talk .22s ease-in-out infinite alternate}
+#hostess.clip-greet .famm-portrait{animation:famm-greet 1.5s cubic-bezier(.2,.8,.2,1) 1}
+#hostess.clip-think .famm-portrait{animation:famm-think 2.1s ease-in-out 1}
+#hostess.clip-laugh .famm-portrait{animation:famm-laugh 1.3s ease-in-out 1}
+#hostess.clip-point .famm-portrait{animation:famm-point 1.1s ease-in-out 1}
+#hostess.clip-surprise .famm-portrait{animation:famm-surprise .9s ease-out 1}
+#hostess.clip-annoyed .famm-portrait{animation:famm-annoyed 1s ease-in-out 1}
+#hostess.clip-worried .famm-portrait{animation:famm-worried 1.7s ease-in-out 1}
+#hostess.clip-celebrate .famm-portrait{animation:famm-celebrate 1.8s cubic-bezier(.2,.8,.2,1) 1}
+#hostess.clip-shy .famm-portrait{animation:famm-shy 1.4s ease-in-out 1}
+#hostess.clip-inspect .famm-portrait{animation:famm-inspect 1.25s ease-in-out 1}
+@keyframes famm-greet{0%{transform:translateY(4px) rotate(0) scale(.99)}28%{transform:translateY(-8px) rotate(-1.6deg) scale(1.02)}58%{transform:translateY(-3px) rotate(1deg)}100%{transform:translateY(0) rotate(0) scale(1)}}
+@keyframes famm-think{0%,100%{transform:translateY(0) rotate(0)}35%{transform:translateY(-2px) rotate(-2.2deg)}72%{transform:translateY(-1px) rotate(1deg)}}
+@keyframes famm-laugh{0%,100%{transform:translateY(0) rotate(0)}20%{transform:translateY(-5px) rotate(1.8deg)}42%{transform:translateY(-1px) rotate(-1.3deg)}64%{transform:translateY(-6px) rotate(1deg)}}
+@keyframes famm-point{0%,100%{transform:translateX(0) rotate(0)}35%{transform:translateX(-7px) rotate(-1.5deg)}70%{transform:translateX(3px) rotate(.6deg)}}
+@keyframes famm-surprise{0%,100%{transform:scale(1)}30%{transform:scale(1.045) rotate(1deg)}60%{transform:scale(1.015) rotate(-.5deg)}}
+@keyframes famm-annoyed{0%,100%{transform:translateX(0) rotate(0)}20%{transform:translateX(-4px) rotate(-.8deg)}45%{transform:translateX(4px) rotate(.8deg)}70%{transform:translateX(-2px)}}
+@keyframes famm-worried{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(2px) rotate(-.8deg)}70%{transform:translateY(-2px) rotate(.7deg)}}
+@keyframes famm-celebrate{0%,100%{transform:translateY(0) rotate(0) scale(1)}28%{transform:translateY(-10px) rotate(-2deg) scale(1.02)}56%{transform:translateY(-4px) rotate(2deg)}}
+@keyframes famm-shy{0%,100%{transform:translateY(0) rotate(0)}35%{transform:translateY(2px) rotate(-2deg) scale(.99)}70%{transform:translateY(-2px) rotate(1deg)}}
+@keyframes famm-inspect{0%,100%{transform:translateY(0) rotate(0)}35%{transform:translateY(-3px) rotate(2deg)}70%{transform:translateY(1px) rotate(-1deg)}}
+
 @keyframes famm-idle{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-5px) rotate(-.6deg)}}
 @keyframes famm-talk{from{transform:translateY(0) rotate(-.4deg) scale(1)}to{transform:translateY(-3px) rotate(.5deg) scale(1.015)}}
 @keyframes famm-happy{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-9px) rotate(-1.5deg)}}
@@ -173,6 +198,7 @@ const objects=[
 ];
 let held={forward:0,back:0,left:0,right:0,sprint:0},keys={},inventory=new Set(),dialogue=[],dialogueIndex=0,dialogueCallback=null,toastTimer=0,frameTime=0,secretUnlocked=false,walking=0,lastFootstep=0,audioOn=false,audioContext=null,endingUnlocked=false,altarSolved=false,puzzleSequence=[],puzzleInput=[],puzzleMode="off";
 let currentMood="idle";
+let currentFammClip="idle",fammClipTimer=0;
 
 function wallAt(x,z){const ix=Math.floor(x),iz=Math.floor(z);return iz<0||iz>=MAP.length||ix<0||ix>=MAP[0].length||MAP[iz][ix]!=="0"}
 function obstacleAt(x,z){const boxes=[{x:6.5,z:4.15,w:5.6,d:1.0},{x:12.5,z:5.5,w:1.3,d:1.3},{x:3.5,z:10.5,w:.8,d:.8}];return boxes.some(b=>Math.abs(x-b.x)<b.w/2+.18&&Math.abs(z-b.z)<b.d/2+.18)||(!secretUnlocked&&Math.abs(x-18.35)<.55&&Math.abs(z-6.5)<.65)}
@@ -334,24 +360,55 @@ function drawMini(){
  g.fillStyle="#fff";g.beginPath();g.arc(player.x*sx,player.z*sz,4,0,Math.PI*2);g.fill();g.strokeStyle="#fff";g.beginPath();g.moveTo(player.x*sx,player.z*sz);g.lineTo((player.x+Math.cos(player.yaw)*.9)*sx,(player.z+Math.sin(player.yaw)*.9)*sz);g.stroke();
 }
 function nearest(){let best=null,bd=Infinity;objects.forEach(o=>{if(o.taken||o.enabled===false)return;const d=Math.hypot(o.x-player.x,o.z-player.z),limit=o.id==="hostess"?3.6:2.15;if(d<limit&&d<bd){bd=d;best=o}});return best}
-function updatePrompt(){const o=nearest();$("prompt").style.opacity=o?"1":"0";$("prompt").textContent=o?"E · "+o.label:"";$("interact").style.display=o?"block":"none";const f=objects[0],near=Math.hypot(f.x-player.x,f.z-player.z)<5.4;$("hostess").classList.toggle("visible",near);if(!$("speech").classList.contains("show"))setMood(near?"listening":"idle")}
+function updatePrompt(){const o=nearest();$("prompt").style.opacity=o?"1":"0";$("prompt").textContent=o?"E · "+o.label:"";$("interact").style.display=o?"block":"none";const f=objects[0],near=Math.hypot(f.x-player.x,f.z-player.z)<5.4;$("hostess").classList.toggle("visible",near);if(!$("speech").classList.contains("show")){if(!near&&currentFammClip!=="idle"){clearTimeout(fammClipTimer);$("hostess").className=$("hostess").className.replace(/\\bclip-[a-z]+\\b/g,"").trim();currentFammClip="idle"}setMood(near?"listening":"idle")}}
 function toast(t){$("toast").textContent=t;$("toast").classList.add("on");clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").classList.remove("on"),2100)}
+const FAMM_CLIPS={
+ idle:{duration:0,mood:"listening"},
+ talk:{duration:0,mood:"talk"},
+ greet:{duration:1500,mood:"happy"},
+ think:{duration:2100,mood:"curious"},
+ laugh:{duration:1300,mood:"happy"},
+ point:{duration:1100,mood:"playful"},
+ surprise:{duration:900,mood:"surprised"},
+ annoyed:{duration:1000,mood:"pout"},
+ worried:{duration:1700,mood:"worried"},
+ celebrate:{duration:1800,mood:"happy"},
+ shy:{duration:1400,mood:"listening"},
+ inspect:{duration:1250,mood:"curious"}
+};
+function playFammClip(name){
+ const clip=FAMM_CLIPS[name]||FAMM_CLIPS.idle;
+ const el=$("hostess");
+ clearTimeout(fammClipTimer);
+ el.classList.remove("clip-idle","clip-talk","clip-greet","clip-think","clip-laugh","clip-point","clip-surprise","clip-annoyed","clip-worried","clip-celebrate","clip-shy","clip-inspect");
+ currentFammClip=name;el.classList.add("clip-"+name);setMood(clip.mood);
+ if(clip.duration>0){
+  fammClipTimer=setTimeout(()=>{
+   if(currentFammClip!==name)return;
+   el.classList.remove("clip-"+name);currentFammClip=$("speech").classList.contains("show")?"talk":"idle";
+   if(currentFammClip==="idle")setMood("idle");
+  },clip.duration);
+ }
+}
+function clipForMood(mood){
+ return ({happy:"laugh",curious:"think",surprised:"surprise",angry:"annoyed",pout:"annoyed",worried:"worried",playful:"greet",talk:"talk",listening:"idle"})[mood]||"idle";
+}
 function setMood(mood="idle"){if(currentMood===mood)return;currentMood=mood;const a=$("hostess");a.classList.remove("mood-happy","mood-surprised","mood-angry","mood-curious","mood-pout","mood-listening","mood-worried","mood-playful");if(mood!=="idle"&&mood!=="talk")a.classList.add("mood-"+mood)}
-function showSpeech(lines,done,mood="talk"){dialogue=lines;dialogueIndex=0;dialogueCallback=done||null;$("speech").classList.add("show");$("speaker").textContent="Фамм Суль";$("line").textContent=dialogue[0];$("hostess").classList.add("talking");setMood(mood)}
-function nextLine(){dialogueIndex++;if(dialogueIndex>=dialogue.length){$("speech").classList.remove("show");$("hostess").classList.remove("talking");;setMood("idle");const cb=dialogueCallback;dialogueCallback=null;if(cb)cb();return}$("line").textContent=dialogue[dialogueIndex]}
+function showSpeech(lines,done,mood="talk"){dialogue=lines;dialogueIndex=0;dialogueCallback=done||null;$("speech").classList.add("show");$("speaker").textContent="Фамм Суль";$("line").textContent=dialogue[0];$("hostess").classList.add("talking");playFammClip(clipForMood(mood));setMood(mood)}
+function nextLine(){dialogueIndex++;if(dialogueIndex>=dialogue.length){$("speech").classList.remove("show");$("hostess").classList.remove("talking");clearTimeout(fammClipTimer);$("hostess").classList.remove("clip-talk","clip-greet","clip-think","clip-laugh","clip-point","clip-surprise","clip-annoyed","clip-worried","clip-celebrate","clip-shy","clip-inspect");currentFammClip="idle";setMood("idle");const cb=dialogueCallback;dialogueCallback=null;if(cb)cb();return}$("line").textContent=dialogue[dialogueIndex]}
 $("next").onclick=nextLine;
 function interact(){
  const o=nearest();if(!o)return;
- if(o.id==="hostess"){if(endingUnlocked){showSpeech(["«Ты вернул мне воспоминание, которое я давно потеряла.»","«Пандемониум больше не кажется таким пустым. Спасибо, что не прошёл мимо.»","«Кажется, теперь у нас есть повод открыть ещё одну дверь…»"],()=>{toast("КОНЦОВКА: СВЕТ В ПАНДЕМОНИУМЕ");$("objective").textContent="История завершена · можно исследовать бар дальше";saveGame()},"happy")}else{showSpeech(["«Хм? Новое лицо в Пандемониуме. Что ж, проходи.»","«Только не стой столбом — здесь даже стены умеют хранить секреты.»","«Найди три светящихся эликсира. Это ключи к старому зеркалу, не трогай их бездумно.»"],null,"playful")}return}
- if(o.type==="elixir"){o.taken=true;inventory.add(o.id);$("count").textContent=inventory.size+" / 3";buildScene();playTone(760,.1,.04);toast("Найден магический эликсир · "+inventory.size+"/3");$("status").innerHTML="Ты нашёл <b>магический эликсир</b> — ключ к древнему механизму.<br>Осталось найти: "+(3-inventory.size);if(inventory.size===3){$("objective").textContent="Подключи эликсиры к зеркалу";showSpeech(["«Три эликсира собраны. Теперь можно пробудить зеркало.»"],null,"surprised")}saveGame();updateJournal();return}
+ if(o.id==="hostess"){if(endingUnlocked){showSpeech(["«Ты вернул мне воспоминание, которое я давно потеряла.»","«Пандемониум больше не кажется таким пустым. Спасибо, что не прошёл мимо.»","«Кажется, теперь у нас есть повод открыть ещё одну дверь…»"],()=>{toast("КОНЦОВКА: СВЕТ В ПАНДЕМОНИУМЕ");$("objective").textContent="История завершена · можно исследовать бар дальше";saveGame()},"happy")}else{playFammClip("greet");showSpeech(["«Хм? Новое лицо в Пандемониуме. Что ж, проходи.»","«Только не стой столбом — здесь даже стены умеют хранить секреты.»","«Найди три светящихся эликсира. Это ключи к старому зеркалу, не трогай их бездумно.»"],null,"playful")}return}
+ if(o.type==="elixir"){playFammClip("surprise");o.taken=true;inventory.add(o.id);$("count").textContent=inventory.size+" / 3";buildScene();playTone(760,.1,.04);toast("Найден магический эликсир · "+inventory.size+"/3");$("status").innerHTML="Ты нашёл <b>магический эликсир</b> — ключ к древнему механизму.<br>Осталось найти: "+(3-inventory.size);if(inventory.size===3){$("objective").textContent="Подключи эликсиры к зеркалу";showSpeech(["«Три эликсира собраны. Теперь можно пробудить зеркало.»"],null,"surprised")}saveGame();updateJournal();return}
  if(o.id==="mirror"){if(inventory.size<3){showSpeech(["«М-м. Зеркало не реагирует.»","«Нужны все три эликсира. Я ведь сказала — не пропускай детали.»"],null,"pout")}else{o.taken=true;openSecretRoom();playTone(880,.3,.04);showSpeech(["Серебряная поверхность зеркала покрывается светящимися линиями.","«Вот и всё. Проход был здесь всё это время.»","«Только не удивляйся тому, что найдёшь за дверью.»"],()=>{toast("Потайная комната открыта.");$("objective").textContent="Исследуй потайную комнату";$("status").innerHTML="<b>Потайная комната открыта.</b><br>Найди картину и осколок памяти."},"surprised");saveGame()}return}
- if(o.id==="music"){o.taken=true;buildScene();playTone(523,.25,.03);showSpeech(["Музыкальная шкатулка играет короткую, незнакомую мелодию.","«О! Эту мелодию я давно не слышала. Почти забыла, что она мне нравится.»"],null,"curious");saveGame();return}
- if(o.id==="book"){o.taken=true;buildScene();toast("На полях книги: «Память не исчезает — она прячется»");$("status").innerHTML="На полях книги написано: <b>«Память не исчезает — она прячется»</b>.";saveGame();updateJournal();return}
+ if(o.id==="music"){playFammClip("laugh");o.taken=true;buildScene();playTone(523,.25,.03);showSpeech(["Музыкальная шкатулка играет короткую, незнакомую мелодию.","«О! Эту мелодию я давно не слышала. Почти забыла, что она мне нравится.»"],null,"curious");saveGame();return}
+ if(o.id==="book"){playFammClip("think");o.taken=true;buildScene();toast("На полях книги: «Память не исчезает — она прячется»");$("status").innerHTML="На полях книги написано: <b>«Память не исчезает — она прячется»</b>.";saveGame();updateJournal();return}
  if(o.id==="door"){toast(secretUnlocked?"Дверь открыта. Проходи внутрь.":"Дверь запечатана. Сначала активируй зеркало тремя магическими эликсирами.");return}
- if(o.id==="painting"){o.taken=true;buildScene();showSpeech(["На картине изображена прежняя хозяйка Пандемониума.","«Странно. Я помню эту раму, но не помню, кто на портрете.»"],null,"worried");saveGame();updateJournal();return}
+ if(o.id==="painting"){playFammClip("worried");o.taken=true;buildScene();showSpeech(["На картине изображена прежняя хозяйка Пандемониума.","«Странно. Я помню эту раму, но не помню, кто на портрете.»"],null,"worried");saveGame();updateJournal();return}
  if(o.id==="memory"){o.taken=true;buildScene();playTone(990,.18,.04);showSpeech(["Осколок памяти вспыхивает мягким голубым светом.","«Вот оно… Теперь я понимаю, почему эта комната была запечатана.»"],()=>{endingUnlocked=true;$("objective").textContent="Вернись к Фамм и поговори с ней";saveGame()}, "surprised");saveGame();updateJournal();return}
- if(o.id==="soul"){o.taken=true;buildScene();playTone(720,.22,.035);showSpeech(["Крошечный огонёк взлетает над ладонью и исчезает в воздухе.","«Он был здесь так долго… Хорошо, что ты его освободил.»"],null,"happy");saveGame();updateJournal();return}
- if(o.id==="altar"){startPuzzle();return}
+ if(o.id==="soul"){playFammClip("celebrate");o.taken=true;buildScene();playTone(720,.22,.035);showSpeech(["Крошечный огонёк взлетает над ладонью и исчезает в воздухе.","«Он был здесь так долго… Хорошо, что ты его освободил.»"],null,"happy");saveGame();updateJournal();return}
+ if(o.id==="altar"){playFammClip("inspect");startPuzzle();return}
 }
 function bindHold(id,key){const b=$(id);b.addEventListener("pointerdown",e=>{e.preventDefault();held[key]=1;b.setPointerCapture(e.pointerId)});["pointerup","pointercancel","lostpointercapture"].forEach(ev=>b.addEventListener(ev,()=>held[key]=0))}
 bindHold("up","forward");bindHold("down","back");bindHold("left","left");bindHold("right","right");bindHold("sprint","sprint");
