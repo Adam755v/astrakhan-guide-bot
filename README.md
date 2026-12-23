@@ -17,7 +17,7 @@ Version 0.8.0 replaces the earlier HTML/WebView experiment with a native Android
 - OpenGL ES 2.0 graphics API.
 - Native Android lifecycle, local SharedPreferences saves, bundled portrait asset.
 - 3D gothic lounge/bar environment, first-person camera, walk/strafe/turn, collisions, magical key vessels, mirror, hidden chamber and dialogue events.
-- Famm portrait is rendered as a separate 2D layer over the 3D world.
+- Famm now has an always-visible full-height stylized 3D NPC model standing on a raised platform behind the bar; the supplied portrait is reserved for menu/dialogue close-ups.
 - Fantasy vessels are collectible keys and are not consumed.
 
 ## Controls
@@ -28,3 +28,8 @@ GitHub Actions uses Java 17, Android SDK 35 and Gradle 8.9 to run `gradle clean 
 
 ## Known limitations
 This is the first native engine slice. Room geometry is primitive-based, the current Famm asset is one supplied portrait texture (so the animator moves the portrait as a whole), and the HUD is native Canvas. A true frame-by-frame character animation needs authorized pose frames or a sprite sheet; the engine's animation controller is ready to support that asset pipeline. The APK has not yet been tested on a physical phone.
+
+## v0.9 improvements
+- Fixed pointer-ID tracking so joystick, camera look and sprint can be used simultaneously. Releasing one finger no longer cancels the other fingers' controls.
+- Added a full-height, stylized low-poly 3D Famm NPC behind the bar. Her silhouette is visible from the entrance; idle bob and pose sway are driven by the animation state.
+- The current NPC is an original primitive-based 3D stand-in, not the game's extracted proprietary full-body sprite sheet. Replace it with properly licensed character frames when those are available.
