@@ -2,7 +2,7 @@
 
 A first-person fantasy exploration game built in Java and OpenGL ES 2.0. Rendering, input, character state, dialogue, puzzle logic and save data run natively on Android. There is no WebView or browser game layer.
 
-## Native engine (v0.15.0)
+## Native engine (v0.16.0)
 
 - `MainActivity`: immersive landscape mode, Android lifecycle and pause/resume.
 - `GameSurfaceView`: continuous OpenGL ES 2.0 rendering surface.
@@ -47,13 +47,23 @@ Each animation key must match a `CharacterAnimator.Clip` name. Every frame conta
 
 ## Build
 
-GitHub Actions runs `gradle clean assembleDebug` with Java 17 and Android SDK 35. The debug APK artifact is named `Pandemonium-Native-Android-debug-v0.15.0`.
+GitHub Actions runs `gradle clean assembleDebug` with Java 17 and Android SDK 35. The debug APK artifact is named `Pandemonium-Native-Android-debug-v0.16.0`.
 
 
-## Character gallery (v0.15.0)
+## Character gallery (v0.16.0)
 
 - A separate native Android gallery opens from the title screen.
 - Cards show image, title, category and author/credit line.
 - Tap a card to view the image full-screen with its source and notes.
 - The gallery reads `app/src/main/assets/gallery/index.json` and corresponding local files.
 - Keep this catalogue limited to artwork that is appropriate for the intended age rating and cleared for this project. External artist work should retain its source and credit; this project does not scrape or redistribute third-party galleries.
+
+
+## Gallery updates (v0.16.0)
+
+- The native Famm gallery can import multiple images using Android's system file picker.
+- Imported images remain available after closing the app through persisted document permissions and local metadata.
+- Long-press an imported card to edit its title, artist, source and category.
+- Large images are downsampled for gallery previews to reduce memory use.
+- No network scraping is performed by the app; only local files selected by the user are added.
+- Keep the gallery limited to material appropriate for the intended age rating and cleared for use. Do not add images depicting alcohol use or gambling.
