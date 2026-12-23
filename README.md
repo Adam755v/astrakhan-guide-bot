@@ -1,25 +1,32 @@
 # PUKEY GODDESS SHOT TRICK — Android fan-game prototype
 
-An offline Android prototype inspired by the gothic neon atmosphere and Famm Sul character reference supplied by the project owner.
+An offline Android fan-game prototype focused on a navigable 3D gothic bar and a separate 2D Famm Sul character layer. The supplied portrait crop is embedded locally; no external image requests are made.
 
-## Current playable build
+## Current prototype (v0.2.0)
 
-- Portrait Android app (minSdk 24, Java 17, Android Gradle Plugin 8.7.3).
-- Offline HTML5 game packaged inside a native Android WebView.
-- Three-stage tactical sigil duel with randomized rune choices.
-- Five rune effects, a focus resource, reveal and barrier abilities.
-- Between-stage upgrade choices.
-- Local win counter saved on the device.
-- The supplied reference image is cropped to a portrait area and embedded locally; the app makes no network requests.
+- Native Android shell with a full-screen WebView, portrait orientation, and offline assets.
+- Real WebGL 3D scene: perspective camera, 3D geometry, bar counter, shelves, columns, lights, furniture, room walls and floor.
+- First-person navigation using on-screen directional controls, touch-drag camera turning, or WASD / arrow keys.
+- Collision against walls and selected furniture.
+- Separate 2D Famm portrait overlay with idle movement, blinking, and speaking-mouth animation.
+- Dialogue panel and proximity-based interaction.
+- Collectible sigil fragments, a mirror, music box, book, and sealed door as the first exploration objective.
+- Minimap and progress display.
 
 ## Controls
 
-Tap one of the three sealed sigils. Use Insight to reveal them before choosing, or spend focus on a Barrier. Complete all three stages. Between stages, choose one upgrade.
+- ▲ / ▼: walk forward / backward.
+- ◀ / ▶: turn.
+- Drag the 3D view: look around.
+- E / on-screen E: interact with nearby objects.
+- Desktop: WASD or arrow keys, E to interact.
 
 ## Build
 
 GitHub Actions workflow: `.github/workflows/android.yml`
 
-The workflow runs `gradle clean assembleDebug` and uploads the debug APK as `Pukey-Goddess-Android-debug`.
+It runs `gradle clean assembleDebug` and uploads the debug APK as `Pukey-Goddess-Android-debug`.
 
-This is a non-commercial fan prototype. The original image supplied in the conversation remains credited to its respective creator; no additional third-party artwork is bundled.
+## Notes
+
+This is an early playable exploration slice, not a finished remake. The current character layer uses the user-supplied portrait with lightweight CSS animation; full multi-frame character animation and additional exploration rooms remain future work. The original game's proprietary models, sprites, voices and soundtrack are not bundled.
