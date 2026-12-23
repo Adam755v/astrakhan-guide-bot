@@ -18,8 +18,8 @@ public final class GameWorld {
     private String[] dialogue = new String[0];
     private int dialogueIndex;
     private String status = "Пандемониум хранит больше тайн, чем кажется.";
-    private String objective = "Найди три светящихся магических эликсира.";
-    private int elixirMask;
+    private String objective = "Найди три древние печати и открой зеркало.";
+    private int sigilMask;
     private boolean mirrorOpened;
     private boolean secretOpen;
     private boolean paintingFound;
@@ -42,7 +42,7 @@ public final class GameWorld {
         showDialogue(new String[]{
                 "«Ну здравствуй, Darling. Добро пожаловать в Пандемониум.»",
                 "«Не стой у входа. Здесь даже стены умеют хранить секреты.»",
-                "«Осмотрись, найди светящиеся эликсиры-ключи и загляни к зеркалу.»"
+                "«Осмотрись. Найди три печати света — они откроют путь к зеркалу.»"
         }, CharacterAnimator.Clip.GREET);
     }
 
@@ -65,8 +65,8 @@ public final class GameWorld {
     }
     public synchronized String getStatus() { return status; }
     public synchronized String getObjective() { return objective; }
-    public synchronized int getElixirCount() { return Integer.bitCount(elixirMask); }
-    public synchronized boolean isElixirTaken(int index) { return (elixirMask & (1 << index)) != 0; }
+    public synchronized int getSigilCount() { return Integer.bitCount(sigilMask); }
+    public synchronized boolean isSigilCollected(int index) { return (sigilMask & (1 << index)) != 0; }
     public synchronized boolean isMirrorOpened() { return mirrorOpened; }
     public synchronized boolean isSecretOpen() { return secretOpen; }
     public synchronized boolean isPaintingFound() { return paintingFound; }
@@ -150,20 +150,20 @@ public final class GameWorld {
                 showDialogue(new String[]{
                         "«Хм? Новое лицо. Что ж, проходи.»",
                         "«Я Фамм. И не смотри на меня так — лучше осмотрись вокруг.»",
-                        "«Найди три светящихся эликсира. Это магические ключи, не напитки.»"
+                        "«Найди три древние печати. Они удерживают память этого места.»"
                 }, CharacterAnimator.Clip.GREET);
             }
             return;
         }
 
-        int elixir = nearestElixir();
-        if (elixir >= 0) {
-            elixirMask |= (1 << elixir);
+        int sigil = nearestSigil();
+        if (sigil >= 0) {
+            sigilMask |= (1 << sigil);
             animator.play(CharacterAnimator.Clip.SURPRISE);
-            status = new String[]{"Эликсир искры найден.", "Эликсир сумрака найден.", "Эликсир отражения найден."}[elixir];
-            objective = "Эликсиры: " + getElixirCount() + " / 3. Найди старое зеркало.";
-            if (getElixirCount() == 3) {
-                objective = "Все три ключа найдены. Активируй зеркало.";
+            status = new String[]{"Печать искры найдена.", "Печать сумрака найдена.", "Печать отражения найдена."}[sigil];
+            objective = "Печати: " + getSigilCount() + " / 3. Найди старое зеркало.";
+            if (getSigilCount() == 3) {
+                objective = "Все три печати собраны. Активируй зеркало.";
                 showDialogue(new String[]{"«Ого. Все три? Ладно, признаю — ты внимательный.»",
                         "«Теперь попробуй зеркало у дальней стены.»"}, CharacterAnimator.Clip.CELEBRATE);
             }
@@ -172,13 +172,13 @@ public final class GameWorld {
         }
 
         if (near(12.4f, 2.35f, 1.9f)) {
-            if (getElixirCount() < 3) {
-                showDialogue(new String[]{"«Зеркало пока не реагирует.»",
-                        "«Нужны три магических ключа. Поищи их в баре.»"}, CharacterAnimator.Clip.ANNOYED);
+            if (getSigilCount() < 3) {
+                showDialogue(new String[]{"«Зеркало пока молчит.»",
+                        "«Нужны три древние печати. Поищи их в главном зале.»"}, CharacterAnimator.Clip.ANNOYED);
             } else {
                 mirrorOpened = true;
                 secretOpen = true;
-                objective = "Исследуй потайную комнату за аркой.";
+                refreshSecretObjective();
                 status = "Зеркало вспыхнуло и открыло скрытый проход.";
                 animator.play(CharacterAnimator.Clip.SURPRISE);
                 showDialogue(new String[]{"Серебряная поверхность зеркала покрывается розово-фиолетовыми рунами.",
@@ -201,6 +201,7 @@ public final class GameWorld {
         }
         if (secretOpen && near(16.2f, 4.3f, 1.8f) && !paintingFound) {
             paintingFound = true;
+            refreshSecretObjective();
             showDialogue(new String[]{"На картине изображена прежняя хозяйка Пандемониума.",
                     "«Странно. Я помню эту раму, но не помню, кто на портрете.»"}, CharacterAnimator.Clip.WORRIED);
             save();
@@ -208,6 +209,7 @@ public final class GameWorld {
         }
         if (secretOpen && near(17.1f, 7.0f, 1.7f) && !memoryFound) {
             memoryFound = true;
+            refreshSecretObjective();
             showDialogue(new String[]{"Осколок памяти вспыхивает мягким голубым светом.",
                     "«Вот оно… Теперь я понимаю, почему эта комната была запечатана.»"}, CharacterAnimator.Clip.SURPRISE);
             save();
@@ -215,6 +217,7 @@ public final class GameWorld {
         }
         if (secretOpen && near(15.7f, 9.0f, 1.7f) && !spiritFreed) {
             spiritFreed = true;
+            refreshSecretObjective();
             showDialogue(new String[]{"Маленький светляк взлетает над алтарём и растворяется в воздухе.",
                     "«Он был здесь так долго. Хорошо, что ты его заметил.»"}, CharacterAnimator.Clip.CELEBRATE);
             save();
@@ -232,12 +235,24 @@ public final class GameWorld {
         animator.play(CharacterAnimator.Clip.SHRUG);
     }
 
-    private int nearestElixir() {
+    private int nearestSigil() {
         float[][] positions = {{2.5f, 8.4f}, {11.2f, 9.6f}, {10.8f, 3.0f}};
         for (int i = 0; i < positions.length; i++) {
-            if (!isElixirTaken(i) && near(positions[i][0], positions[i][1], 1.3f)) return i;
+            if (!isSigilCollected(i) && near(positions[i][0], positions[i][1], 1.3f)) return i;
         }
         return -1;
+    }
+
+    private void refreshSecretObjective() {
+        if (runeSolved) {
+            objective = "История завершена. Вернись к Фамм.";
+            return;
+        }
+        if (!secretOpen) return;
+        int found = (paintingFound ? 1 : 0) + (memoryFound ? 1 : 0) + (spiritFreed ? 1 : 0);
+        objective = found == 3
+                ? "Все воспоминания найдены. Реши загадку на алтаре."
+                : "Воспоминания тайной комнаты: " + found + " / 3.";
     }
 
     public synchronized void chooseRune(int rune) {
@@ -304,7 +319,7 @@ public final class GameWorld {
     public synchronized void save() {
         prefs.edit()
                 .putFloat("x", playerX).putFloat("z", playerZ).putFloat("yaw", yaw).putFloat("pitch", pitch)
-                .putInt("elixirs", elixirMask)
+                .putInt("sigils", sigilMask)
                 .putBoolean("mirror", mirrorOpened)
                 .putBoolean("secret", secretOpen)
                 .putBoolean("painting", paintingFound)
@@ -325,7 +340,7 @@ public final class GameWorld {
             playerZ = 8.6f;
             prefs.edit().putBoolean("native_spawn_close_v1", true).apply();
         }
-        elixirMask = prefs.getInt("elixirs", 0);
+        sigilMask = prefs.getInt("sigils", prefs.getInt("elixirs", 0));
         mirrorOpened = prefs.getBoolean("mirror", false);
         secretOpen = prefs.getBoolean("secret", false);
         paintingFound = prefs.getBoolean("painting", false);
@@ -340,7 +355,7 @@ public final class GameWorld {
         if (dialogueOpen) return "НАЖМИ, ЧТОБЫ ПРОДОЛЖИТЬ";
         if (puzzleOpen) return "ВЫБЕРИ РУНУ";
         if (near(7f, 2.70f, 2f)) return "E · ПОГОВОРИТЬ С ФАММ";
-        if (nearestElixir() >= 0) return "E · ВЗЯТЬ МАГИЧЕСКИЙ КЛЮЧ";
+        if (nearestSigil() >= 0) return "E · НАЙТИ ПЕЧАТЬ";
         if (near(12.4f, 2.35f, 1.9f)) return "E · ОСМОТРЕТЬ ЗЕРКАЛО";
         if (secretOpen && near(17f, 4.3f, 1.6f)) return "E · ИССЛЕДОВАТЬ АЛТАРЬ";
         if (secretOpen && (near(16.2f, 4.3f, 1.8f) || near(17.1f, 7f, 1.7f) || near(15.7f, 9f, 1.7f))) return "E · ОСМОТРЕТЬ";

@@ -146,7 +146,7 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         drawBox(13.88f, 2f, 10.45f, .24f, 4f, 7.1f, .14f, .075f, .18f);
         drawBox(3.2f, 2f, 13.88f, 6.4f, 4f, .24f, .12f, .065f, .16f);
         drawBox(10.8f, 2f, 13.88f, 6.4f, 4f, .24f, .12f, .065f, .16f);
-        // Bar counter, carved trim and bottle shelves.
+        // Reception counter, carved trim and shelves of old books.
         drawBox(7f, .67f, 4.1f, 5.5f, 1.25f, 1.05f, .19f, .095f, .18f);
         drawBox(7f, 1.34f, 4.1f, 5.75f, .12f, 1.22f, .72f, .32f, .56f);
         drawBox(7f, 1.43f, 3.48f, 5.2f, .07f, .09f, .88f, .48f, .71f);
@@ -156,7 +156,8 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
                 float x = 4.45f + i * .42f;
                 float r = .55f + (i % 3) * .12f;
                 float g = .20f + (i % 2) * .10f;
-                drawBox(x, 1.81f + row * .68f, 1.32f, .12f, .36f, .15f, r, g, .63f);
+                drawBox(x, 1.79f + row * .68f, 1.32f, .25f, .26f, .12f, r, g, .46f);
+                drawBox(x, 1.93f + row * .68f, 1.32f, .18f, .025f, .125f, .88f, .69f, .48f);
             }
         }
         // Pointed-arch neon windows on the far wall.
@@ -175,6 +176,17 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
             drawBox(x, 3.5f, 5.5f, .42f, .18f, .42f, .65f, .31f, .56f);
             drawBox(x, .18f, 5.5f, .42f, .18f, .42f, .65f, .31f, .56f);
         }
+        // A suspended rune chandelier gives the open ceiling a stronger focal point.
+        drawBox(7f, 3.73f, 6.65f, .11f, .48f, .11f, .48f, .30f, .52f);
+        drawBox(7f, 3.48f, 6.65f, 1.22f, .075f, .075f, .68f, .36f, .62f);
+        drawBox(7f, 3.48f, 6.65f, .075f, .075f, 1.22f, .68f, .36f, .62f);
+        for (float dx : new float[]{-.48f, .48f}) {
+            for (float dz : new float[]{-.48f, .48f}) {
+                drawBox(7f + dx, 3.30f, 6.65f + dz, .22f, .22f, .22f, .73f, .35f, .70f);
+            }
+        }
+        drawBox(7f, 3.16f, 6.65f, .30f, .30f, .30f, .90f, .61f, .87f);
+
         // Tables, stools, lanterns and sideboards.
         drawBox(3.3f, .74f, 7.2f, 1.3f, .14f, 1.05f, .31f, .19f, .31f);
         drawBox(3.3f, .35f, 7.2f, .12f, .75f, .12f, .24f, .15f, .26f);
@@ -277,17 +289,22 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
     }
 
     private void drawProps() {
-        // Three non-consumable fantasy keys: glowing vessels.
+        // Three non-consumable memory sigils on low stone plinths.
         float[][] p = {{2.5f, 8.4f}, {11.2f, 9.6f}, {10.8f, 3.0f}};
         float[][] colors = {{1f, .28f, .72f}, {.56f, .40f, 1f}, {.30f, .86f, .82f}};
+        float now = (float)(System.nanoTime() * 1.0e-9);
         for (int i = 0; i < 3; i++) {
-            if (world.isElixirTaken(i)) continue;
+            if (world.isSigilCollected(i)) continue;
             float x = p[i][0], z = p[i][1];
             float[] c = colors[i];
-            drawBox(x, .14f, z, .62f, .09f, .62f, .28f, .13f, .34f);
-            drawBox(x, .44f, z, .34f, .47f, .34f, c[0] * .64f, c[1] * .64f, c[2] * .64f);
-            drawBox(x, .72f, z, .20f, .11f, .20f, .78f, .53f, .79f);
-            drawBox(x, .82f, z, .13f, .09f, .13f, .48f, .27f, .52f);
+            float bob = (float)Math.sin(now * 1.8f + i * 1.7f) * .045f;
+            drawBox(x, .12f, z, .72f, .12f, .72f, .24f, .12f, .31f);
+            drawBox(x, .22f, z, .54f, .055f, .54f, .56f, .29f, .54f);
+            drawBox(x, .42f + bob, z, .30f, .30f, .30f, c[0] * .55f, c[1] * .55f, c[2] * .55f);
+            drawBox(x, .62f + bob, z, .17f, .17f, .17f, c[0], c[1], c[2]);
+            drawBox(x, .77f + bob, z, .085f, .12f, .085f, .92f, .78f, .94f);
+            drawBox(x - .29f, .28f, z, .055f, .12f, .055f, c[0] * .8f, c[1] * .8f, c[2] * .8f);
+            drawBox(x + .29f, .28f, z, .055f, .12f, .055f, c[0] * .8f, c[1] * .8f, c[2] * .8f);
         }
         // Magic mirror.
         drawBox(12.4f, 1.55f, 2.15f, .22f, 2.65f, 1.45f, .30f, .15f, .35f);

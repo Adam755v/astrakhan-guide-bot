@@ -3,7 +3,7 @@ package com.agent.gothic.engine;
 /** Lightweight state-based 2D sprite animation controller. Sprite sheets can replace the still fallback. */
 public final class CharacterAnimator {
     public enum Clip {
-        IDLE, LISTEN, TALK, GREET, TOAST, WAVE, THINK, LAUGH, POINT,
+        IDLE, LISTEN, TALK, GREET, WAVE, THINK, LAUGH, POINT,
         NOD, SHRUG, SURPRISE, ANNOYED, WORRIED, CELEBRATE, SHY, INSPECT
     }
 
@@ -64,12 +64,6 @@ public final class CharacterAnimator {
                 pose.rotation = (float)Math.sin(t * 5f) * 1.2f;
                 pose.scale = 1f + pulse(t, 1.35f) * .012f;
                 pose.armLift = pulse(t, 1.35f) * 26f;
-                break;
-            case TOAST:
-                pose.offsetY = pulse(t, 1.5f) * .055f;
-                pose.rotation = (float)Math.sin(t * 4f) * 1.3f;
-                pose.scale = 1f + pulse(t, 1.5f) * .018f;
-                pose.armLift = pulse(t, 1.5f) * 34f;
                 break;
             case WAVE:
                 pose.offsetX = (float)Math.sin(t * 13f) * .009f;
@@ -140,7 +134,6 @@ public final class CharacterAnimator {
     private float durationFor(Clip value) {
         switch (value) {
             case GREET: return 1.45f;
-            case TOAST: return 1.65f;
             case WAVE: return 1.7f;
             case THINK: return 2.1f;
             case LAUGH: return 1.3f;

@@ -57,16 +57,16 @@ public final class GameHudView extends View {
         p.setTextAlign(Paint.Align.CENTER);
         p.setTypeface(android.graphics.Typeface.create("serif", android.graphics.Typeface.BOLD));
         p.setTextSize(d(36)); p.setColor(0xFFFF76BD);
-        c.drawText("PUKEY GODDESS", width*.5f, height*.28f, p);
+        c.drawText("PANDÆMONIUM", width*.5f, height*.28f, p);
         p.setTextSize(d(22)); p.setColor(0xFFF4D9EA);
-        c.drawText("SHOT TRICK", width*.5f, height*.28f+d(32), p);
+        c.drawText("THE MIRROR OF LOST MEMORIES", width*.5f, height*.28f+d(32), p);
         p.setTextSize(d(11)); p.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         p.setColor(0xFFD7A2CF);
-        c.drawText("THE PANDÆMONIUM · NATIVE 3D ENGINE", width*.5f, height*.28f+d(65), p);
+        c.drawText("STORY EXPLORATION · NATIVE 3D", width*.5f, height*.28f+d(65), p);
         startRect.set(width*.5f-d(142),height*.66f,width*.5f+d(142),height*.66f+d(54));
         panel(c,startRect,0xF04C1E48,0xFFFFA9D6);
         p.setColor(Color.WHITE);p.setTextSize(d(15));p.setTextAlign(Paint.Align.CENTER);
-        c.drawText("ВОЙТИ В ПАНДЕМОНИУМ",width*.5f,height*.66f+d(34),p);
+        c.drawText("НАЧАТЬ ИСТОРИЮ",width*.5f,height*.66f+d(34),p);
         p.setColor(0xFFC9B5D0);p.setTextSize(d(10));
         c.drawText("Собственный Android / OpenGL ES 2.0 engine",width*.5f,height*.66f+d(82),p);
     }
@@ -76,7 +76,7 @@ public final class GameHudView extends View {
         panel(c,top,0xB9160E21,0x99D777B7);
         p.setTextAlign(Paint.Align.LEFT);p.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         p.setTextSize(d(10));p.setColor(0xFFFF9BD1);
-        c.drawText("PANDÆMONIUM  ·  FAMM SUL",d(26),d(28),p);
+        c.drawText("PANDÆMONIUM  ·  FAMM SOULE",d(26),d(28),p);
         p.setTextSize(d(12));p.setColor(Color.WHITE);
         c.drawText(world.getObjective(),d(26),d(47),p);
 
@@ -107,7 +107,7 @@ public final class GameHudView extends View {
         c.drawCircle(mini.left+d(42),mini.top+d(45),d(4),p);
         p.setColor(0xFFE8B4F1);c.drawCircle(mini.left+d(69),mini.top+d(30),d(3),p);
         p.setTextSize(d(8));p.setTextAlign(Paint.Align.LEFT);p.setColor(0xFFD7C1DF);
-        c.drawText("ЭЛИКСИРЫ "+world.getElixirCount()+"/3",mini.left+d(8),mini.bottom-d(5),p);
+        c.drawText("ПЕЧАТИ "+world.getSigilCount()+"/3",mini.left+d(8),mini.bottom-d(5),p);
     }
 
     private void drawJoystick(Canvas c) {
