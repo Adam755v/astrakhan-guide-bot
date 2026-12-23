@@ -1,0 +1,331 @@
+package com.agent.gothic.engine;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+public final class GameWorld {
+    private static final String PREFS = "pgst_native_engine";
+    private final SharedPreferences prefs;
+    private final CharacterAnimator animator = new CharacterAnimator();
+
+    private float playerX = 7f;
+    private float playerZ = 11f;
+    private float yaw = -(float)Math.PI / 2f;
+    private boolean menu = true;
+    private boolean paused;
+    private boolean dialogueOpen;
+    private String[] dialogue = new String[0];
+    private int dialogueIndex;
+    private String status = "Пандемониум хранит больше тайн, чем кажется.";
+    private String objective = "Найди три светящихся магических эликсира.";
+    private int elixirMask;
+    private boolean mirrorOpened;
+    private boolean secretOpen;
+    private boolean paintingFound;
+    private boolean memoryFound;
+    private boolean spiritFreed;
+    private boolean runeSolved;
+    private boolean endingSeen;
+    private int puzzleIndex;
+    private boolean puzzleOpen;
+    private String puzzleHint = "";
+
+    public GameWorld(Context context) {
+        prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        load();
+    }
+
+    public synchronized void startGame() {
+        menu = false;
+        paused = false;
+        showDialogue(new String[]{
+                "«Ну здравствуй, Darling. Добро пожаловать в Пандемониум.»",
+                "«Не стой у входа. Здесь даже стены умеют хранить секреты.»",
+                "«Осмотрись, найди светящиеся эликсиры-ключи и загляни к зеркалу.»"
+        }, CharacterAnimator.Clip.GREET);
+    }
+
+    public synchronized void openPauseMenu() {
+        if (dialogueOpen) return;
+        paused = true;
+        status = "Пауза. Нажми «Продолжить», чтобы вернуться.";
+    }
+
+    public synchronized void resumeGame() {
+        paused = false;
+    }
+
+    public synchronized boolean isMenu() { return menu; }
+    public synchronized boolean isPaused() { return paused; }
+    public synchronized boolean hasDialogue() { return dialogueOpen; }
+    public synchronized String getDialogueLine() {
+        if (!dialogueOpen || dialogue.length == 0) return "";
+        return dialogue[Math.min(dialogueIndex, dialogue.length - 1)];
+    }
+    public synchronized String getStatus() { return status; }
+    public synchronized String getObjective() { return objective; }
+    public synchronized int getElixirCount() { return Integer.bitCount(elixirMask); }
+    public synchronized boolean isElixirTaken(int index) { return (elixirMask & (1 << index)) != 0; }
+    public synchronized boolean isMirrorOpened() { return mirrorOpened; }
+    public synchronized boolean isSecretOpen() { return secretOpen; }
+    public synchronized boolean isPaintingFound() { return paintingFound; }
+    public synchronized boolean isMemoryFound() { return memoryFound; }
+    public synchronized boolean isSpiritFreed() { return spiritFreed; }
+    public synchronized boolean isRuneSolved() { return runeSolved; }
+    public synchronized boolean isPuzzleOpen() { return puzzleOpen; }
+    public synchronized String getPuzzleHint() { return puzzleHint; }
+    public synchronized float getPlayerX() { return playerX; }
+    public synchronized float getPlayerZ() { return playerZ; }
+    public synchronized float getYaw() { return yaw; }
+    public synchronized CharacterAnimator getAnimator() { return animator; }
+
+    public synchronized boolean isFammNear() {
+        return distance(playerX, playerZ, 7f, 2.25f) < 5.7f;
+    }
+
+    public synchronized void update(GameInput input, float dt) {
+        if (menu || paused || dialogueOpen || puzzleOpen) return;
+        float turn = input.consumeTurn();
+        yaw += turn;
+        float speed = (input.sprint ? 4.0f : 2.45f) * Math.max(0f, Math.min(dt, .05f));
+        float forward = input.forward;
+        float side = input.strafe;
+        float fx = (float)Math.cos(yaw);
+        float fz = (float)Math.sin(yaw);
+        float sx = -fz;
+        float sz = fx;
+        float dx = (fx * forward + sx * side) * speed;
+        float dz = (fz * forward + sz * side) * speed;
+        tryMove(dx, dz);
+        if (input.consumeInteract()) interact();
+    }
+
+    private void tryMove(float dx, float dz) {
+        float nx = playerX + dx;
+        if (!blocked(nx, playerZ)) playerX = nx;
+        float nz = playerZ + dz;
+        if (!blocked(playerX, nz)) playerZ = nz;
+    }
+
+    private boolean blocked(float x, float z) {
+        if (x < .55f || x > 18.1f || z < .55f || z > 13.2f) return true;
+        if (inside(x, z, 5.0f, 3.9f, 9.0f, 4.95f)) return true;
+        if (inside(x, z, 3.1f, 7.0f, 4.25f, 8.15f)) return true;
+        if (inside(x, z, 10.1f, 7.4f, 11.2f, 8.5f)) return true;
+        if (!secretOpen && Math.abs(x - 14.15f) < .42f && Math.abs(z - 6.8f) < 1.0f) return true;
+        return false;
+    }
+
+    private boolean inside(float x, float z, float x1, float z1, float x2, float z2) {
+        return x > x1 && x < x2 && z > z1 && z < z2;
+    }
+
+    public synchronized void interact() {
+        if (menu) { startGame(); return; }
+        if (paused) { resumeGame(); return; }
+        if (dialogueOpen) { advanceDialogue(); return; }
+        if (puzzleOpen) return;
+
+        if (near(7f, 2.25f, 2.0f)) {
+            if (endingSeen) {
+                showDialogue(new String[]{
+                        "«Ты вернул Пандемониуму его воспоминания.»",
+                        "«Теперь здесь снова не так тихо. Мне это нравится.»",
+                        "«Ну что, Darling, посмотрим, какие ещё тайны спрятаны за дверями?»"
+                }, CharacterAnimator.Clip.HAPPY);
+            } else {
+                showDialogue(new String[]{
+                        "«Хм? Новое лицо. Что ж, проходи.»",
+                        "«Я Фамм. И не смотри на меня так — лучше осмотрись вокруг.»",
+                        "«Найди три светящихся эликсира. Это магические ключи, не напитки.»"
+                }, CharacterAnimator.Clip.GREET);
+            }
+            return;
+        }
+
+        int elixir = nearestElixir();
+        if (elixir >= 0) {
+            elixirMask |= (1 << elixir);
+            animator.play(CharacterAnimator.Clip.SURPRISE);
+            status = new String[]{"Эликсир искры найден.", "Эликсир сумрака найден.", "Эликсир отражения найден."}[elixir];
+            objective = "Эликсиры: " + getElixirCount() + " / 3. Найди старое зеркало.";
+            if (getElixirCount() == 3) {
+                objective = "Все три ключа найдены. Активируй зеркало.";
+                showDialogue(new String[]{"«Ого. Все три? Ладно, признаю — ты внимательный.»",
+                        "«Теперь попробуй зеркало у дальней стены.»"}, CharacterAnimator.Clip.CELEBRATE);
+            }
+            save();
+            return;
+        }
+
+        if (near(12.4f, 2.35f, 1.9f)) {
+            if (getElixirCount() < 3) {
+                showDialogue(new String[]{"«Зеркало пока не реагирует.»",
+                        "«Нужны три магических ключа. Поищи их в баре.»"}, CharacterAnimator.Clip.POUT);
+            } else {
+                mirrorOpened = true;
+                secretOpen = true;
+                objective = "Исследуй потайную комнату за аркой.";
+                status = "Зеркало вспыхнуло и открыло скрытый проход.";
+                animator.play(CharacterAnimator.Clip.SURPRISE);
+                showDialogue(new String[]{"Серебряная поверхность зеркала покрывается розово-фиолетовыми рунами.",
+                        "«Ха! Значит, проход всё это время был здесь.»",
+                        "«Только не удивляйся тому, что найдёшь за дверью.»"}, CharacterAnimator.Clip.SURPRISE);
+                save();
+            }
+            return;
+        }
+
+        if (near(3.2f, 5.7f, 1.7f)) {
+            showDialogue(new String[]{"Музыкальная шкатулка играет короткую незнакомую мелодию.",
+                    "«О! Эту мелодию я давно не слышала.»"}, CharacterAnimator.Clip.LAUGH);
+            return;
+        }
+        if (near(2.4f, 10.2f, 1.7f)) {
+            showDialogue(new String[]{"На полях книги написано: «Память не исчезает — она прячется».",
+                    "«Звучит как что-то, что я когда-то говорила…»"}, CharacterAnimator.Clip.THINK);
+            return;
+        }
+        if (secretOpen && near(16.2f, 4.3f, 1.8f) && !paintingFound) {
+            paintingFound = true;
+            showDialogue(new String[]{"На картине изображена прежняя хозяйка Пандемониума.",
+                    "«Странно. Я помню эту раму, но не помню, кто на портрете.»"}, CharacterAnimator.Clip.WORRIED);
+            save();
+            return;
+        }
+        if (secretOpen && near(17.1f, 7.0f, 1.7f) && !memoryFound) {
+            memoryFound = true;
+            showDialogue(new String[]{"Осколок памяти вспыхивает мягким голубым светом.",
+                    "«Вот оно… Теперь я понимаю, почему эта комната была запечатана.»"}, CharacterAnimator.Clip.SURPRISE);
+            save();
+            return;
+        }
+        if (secretOpen && near(15.7f, 9.0f, 1.7f) && !spiritFreed) {
+            spiritFreed = true;
+            showDialogue(new String[]{"Маленький светляк взлетает над алтарём и растворяется в воздухе.",
+                    "«Он был здесь так долго. Хорошо, что ты его заметил.»"}, CharacterAnimator.Clip.CELEBRATE);
+            save();
+            return;
+        }
+        if (secretOpen && near(17.0f, 4.3f, 1.6f)) {
+            puzzleOpen = true;
+            puzzleIndex = 0;
+            puzzleHint = "Запомни последовательность: Луна → Звезда → Ключ.";
+            animator.play(CharacterAnimator.Clip.INSPECT);
+            return;
+        }
+
+        status = "Рядом пока нет ничего интересного.";
+        animator.play(CharacterAnimator.Clip.SHRUG);
+    }
+
+    private int nearestElixir() {
+        float[][] positions = {{2.5f, 8.4f}, {11.2f, 9.6f}, {10.8f, 3.0f}};
+        for (int i = 0; i < positions.length; i++) {
+            if (!isElixirTaken(i) && near(positions[i][0], positions[i][1], 1.3f)) return i;
+        }
+        return -1;
+    }
+
+    public synchronized void chooseRune(int rune) {
+        if (!puzzleOpen) return;
+        int[] sequence = {2, 0, 1};
+        if (rune != sequence[puzzleIndex]) {
+            puzzleIndex = 0;
+            puzzleHint = "Не совпало. Попробуй ещё раз: Луна → Звезда → Ключ.";
+            animator.play(CharacterAnimator.Clip.THINK);
+            return;
+        }
+        puzzleIndex++;
+        if (puzzleIndex >= sequence.length) {
+            puzzleOpen = false;
+            runeSolved = true;
+            endingSeen = true;
+            objective = "История завершена. Вернись к Фамм.";
+            status = "Память Пандемониума восстановлена.";
+            showDialogue(new String[]{"Руны вспыхивают одна за другой. Алтарь открывает скрытое воспоминание.",
+                    "«Ты смог услышать то, что бар пытался забыть. Спасибо, Darling.»"}, CharacterAnimator.Clip.CELEBRATE);
+            save();
+        } else {
+            puzzleHint = "Верно. Осталось символов: " + (sequence.length - puzzleIndex) + ".";
+        }
+    }
+
+    public synchronized void closePuzzle() {
+        puzzleOpen = false;
+    }
+
+    private boolean near(float x, float z, float range) {
+        return distance(playerX, playerZ, x, z) <= range;
+    }
+
+    private static float distance(float x1, float z1, float x2, float z2) {
+        return (float)Math.hypot(x1 - x2, z1 - z2);
+    }
+
+    private void showDialogue(String[] lines, CharacterAnimator.Clip clip) {
+        dialogue = lines;
+        dialogueIndex = 0;
+        dialogueOpen = true;
+        animator.play(clip);
+    }
+
+    public synchronized void advanceDialogue() {
+        if (!dialogueOpen) return;
+        dialogueIndex++;
+        if (dialogueIndex >= dialogue.length) {
+            dialogueOpen = false;
+            dialogue = new String[0];
+            animator.play(CharacterAnimator.Clip.IDLE);
+        } else {
+            animator.play(CharacterAnimator.Clip.TALK);
+        }
+    }
+
+    public synchronized void closeDialogue() {
+        dialogueOpen = false;
+        dialogue = new String[0];
+        animator.play(CharacterAnimator.Clip.IDLE);
+    }
+
+    public synchronized void save() {
+        prefs.edit()
+                .putFloat("x", playerX).putFloat("z", playerZ).putFloat("yaw", yaw)
+                .putInt("elixirs", elixirMask)
+                .putBoolean("mirror", mirrorOpened)
+                .putBoolean("secret", secretOpen)
+                .putBoolean("painting", paintingFound)
+                .putBoolean("memory", memoryFound)
+                .putBoolean("spirit", spiritFreed)
+                .putBoolean("runes", runeSolved)
+                .putBoolean("ending", endingSeen)
+                .apply();
+    }
+
+    private void load() {
+        playerX = prefs.getFloat("x", playerX);
+        playerZ = prefs.getFloat("z", playerZ);
+        yaw = prefs.getFloat("yaw", yaw);
+        elixirMask = prefs.getInt("elixirs", 0);
+        mirrorOpened = prefs.getBoolean("mirror", false);
+        secretOpen = prefs.getBoolean("secret", false);
+        paintingFound = prefs.getBoolean("painting", false);
+        memoryFound = prefs.getBoolean("memory", false);
+        spiritFreed = prefs.getBoolean("spirit", false);
+        runeSolved = prefs.getBoolean("runes", false);
+        endingSeen = prefs.getBoolean("ending", false);
+    }
+
+    public synchronized String getPrompt() {
+        if (menu) return "";
+        if (dialogueOpen) return "НАЖМИ, ЧТОБЫ ПРОДОЛЖИТЬ";
+        if (puzzleOpen) return "ВЫБЕРИ РУНУ";
+        if (near(7f, 2.25f, 2f)) return "E · ПОГОВОРИТЬ С ФАММ";
+        if (nearestElixir() >= 0) return "E · ВЗЯТЬ МАГИЧЕСКИЙ КЛЮЧ";
+        if (near(12.4f, 2.35f, 1.9f)) return "E · ОСМОТРЕТЬ ЗЕРКАЛО";
+        if (secretOpen && near(17f, 4.3f, 1.6f)) return "E · ИССЛЕДОВАТЬ АЛТАРЬ";
+        if (secretOpen && (near(16.2f, 4.3f, 1.8f) || near(17.1f, 7f, 1.7f) || near(15.7f, 9f, 1.7f))) return "E · ОСМОТРЕТЬ";
+        if (near(3.2f, 5.7f, 1.7f) || near(2.4f, 10.2f, 1.7f)) return "E · ОСМОТРЕТЬ";
+        return "";
+    }
+}

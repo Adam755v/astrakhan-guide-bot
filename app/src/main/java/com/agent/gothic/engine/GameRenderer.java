@@ -1,0 +1,355 @@
+package com.agent.gothic.engine;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.opengl.GLES20;
+import android.opengl.GLSurfaceView;
+import android.opengl.GLUtils;
+import android.opengl.Matrix;
+import java.io.InputStream;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.FloatBuffer;
+
+public final class GameRenderer implements GLSurfaceView.Renderer {
+    private final Context context;
+    private final GameWorld world;
+    private final GameInput input;
+    private int width = 1, height = 1;
+    private int colorProgram, spriteProgram, portraitTexture;
+    private int aPos, aNormal, uMvp, uColor;
+    private int sPos, sUv, sSampler, sAlpha;
+    private FloatBuffer cubeBuffer, spriteBuffer;
+    private final float[] projection = new float[16];
+    private final float[] view = new float[16];
+    private final float[] viewProjection = new float[16];
+    private final float[] model = new float[16];
+    private final float[] mvp = new float[16];
+    private Bitmap portrait;
+    private long lastFrame;
+
+    private static final String VERTEX =
+            "attribute vec3 aPosition; attribute vec3 aNormal;" +
+            "uniform mat4 uMvp; varying vec3 vNormal;" +
+            "void main(){ vNormal=aNormal; gl_Position=uMvp*vec4(aPosition,1.0); }";
+    private static final String FRAGMENT =
+            "precision mediump float; uniform vec4 uColor; varying vec3 vNormal;" +
+            "void main(){ vec3 n=normalize(vNormal); vec3 l=normalize(vec3(-0.45,0.82,0.35));" +
+            "float d=max(dot(n,l),0.0); float light=0.34+d*0.72;" +
+            "gl_FragColor=vec4(uColor.rgb*light,uColor.a); }";
+    private static final String SPRITE_VERTEX =
+            "attribute vec2 aPosition; attribute vec2 aUv; varying vec2 vUv;" +
+            "void main(){ vUv=aUv; gl_Position=vec4(aPosition,0.0,1.0); }";
+    private static final String SPRITE_FRAGMENT =
+            "precision mediump float; uniform sampler2D uTexture; uniform float uAlpha; varying vec2 vUv;" +
+            "void main(){ vec4 c=texture2D(uTexture,vUv); gl_FragColor=vec4(c.rgb,c.a*uAlpha); }";
+
+    public GameRenderer(Context context, GameWorld world, GameInput input) {
+        this.context = context.getApplicationContext();
+        this.world = world;
+        this.input = input;
+        cubeBuffer = makeCube();
+        spriteBuffer = ByteBuffer.allocateDirect(4 * 4 * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
+    }
+
+    @Override public void onSurfaceCreated(javax.microedition.khronos.opengles.GL10 gl,
+                                           javax.microedition.khronos.egl.EGLConfig config) {
+        GLES20.glClearColor(0.035f, 0.012f, 0.055f, 1f);
+        GLES20.glEnable(GLES20.GL_DEPTH_TEST);
+        GLES20.glDepthFunc(GLES20.GL_LEQUAL);
+        colorProgram = buildProgram(VERTEX, FRAGMENT);
+        spriteProgram = buildProgram(SPRITE_VERTEX, SPRITE_FRAGMENT);
+        aPos = GLES20.glGetAttribLocation(colorProgram, "aPosition");
+        aNormal = GLES20.glGetAttribLocation(colorProgram, "aNormal");
+        uMvp = GLES20.glGetUniformLocation(colorProgram, "uMvp");
+        uColor = GLES20.glGetUniformLocation(colorProgram, "uColor");
+        sPos = GLES20.glGetAttribLocation(spriteProgram, "aPosition");
+        sUv = GLES20.glGetAttribLocation(spriteProgram, "aUv");
+        sSampler = GLES20.glGetUniformLocation(spriteProgram, "uTexture");
+        sAlpha = GLES20.glGetUniformLocation(spriteProgram, "uAlpha");
+        loadPortrait();
+    }
+
+    @Override public void onSurfaceChanged(javax.microedition.khronos.opengles.GL10 gl, int w, int h) {
+        width = Math.max(1, w);
+        height = Math.max(1, h);
+        GLES20.glViewport(0, 0, width, height);
+        Matrix.perspectiveM(projection, 0, 65f, (float)width / (float)height, .08f, 45f);
+    }
+
+    @Override public void onDrawFrame(javax.microedition.khronos.opengles.GL10 gl) {
+        long now = System.nanoTime();
+        float dt = lastFrame == 0 ? .016f : Math.min(.05f, (now - lastFrame) / 1_000_000_000f);
+        lastFrame = now;
+        world.update(input, dt);
+        CharacterAnimator.Pose pose = world.getAnimator().update(dt);
+
+        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT | GLES20.GL_DEPTH_BUFFER_BIT);
+        Matrix.setLookAtM(view, 0,
+                world.getPlayerX(), 1.62f, world.getPlayerZ(),
+                world.getPlayerX() + (float)Math.cos(world.getYaw()), 1.62f,
+                world.getPlayerZ() + (float)Math.sin(world.getYaw()),
+                0f, 1f, 0f);
+        Matrix.multiplyMM(viewProjection, 0, projection, 0, view, 0);
+
+        GLES20.glUseProgram(colorProgram);
+        GLES20.glEnable(GLES20.GL_DEPTH_TEST);
+        drawRoom();
+        drawProps();
+        if (portraitTexture != 0 && (world.isMenu() || world.isFammNear() || world.hasDialogue())) {
+            drawPortrait(pose);
+        }
+    }
+
+    private void drawRoom() {
+        box(7f, -.18f, 7f, 14.2f, .34f, 14.2f, .105f, .075f, .13f);
+        // Dark plum floor inlaid with alternating tiles.
+        for (int z = 0; z < 14; z++) {
+            for (int x = 0; x < 14; x++) {
+                float c = ((x + z) & 1) == 0 ? .17f : .115f;
+                box(x + .5f, .012f, z + .5f, .97f, .025f, .97f, c, .075f, c + .035f);
+            }
+        }
+        // Room shell.
+        box(7f, 2f, .12f, 14f, 4f, .24f, .12f, .065f, .16f);
+        box(.12f, 2f, 7f, .24f, 4f, 14f, .14f, .075f, .18f);
+        box(13.88f, 2f, 7f, .24f, 4f, 14f, .14f, .075f, .18f);
+        box(3.2f, 2f, 13.88f, 6.4f, 4f, .24f, .12f, .065f, .16f);
+        box(10.8f, 2f, 13.88f, 6.4f, 4f, .24f, .12f, .065f, .16f);
+        // Bar counter, carved trim and bottle shelves.
+        box(7f, .67f, 4.1f, 5.5f, 1.25f, 1.05f, .19f, .095f, .18f);
+        box(7f, 1.34f, 4.1f, 5.75f, .12f, 1.22f, .72f, .32f, .56f);
+        box(7f, 1.43f, 3.48f, 5.2f, .07f, .09f, .88f, .48f, .71f);
+        for (int row = 0; row < 2; row++) {
+            box(7f, 2.05f + row * .68f, 1.3f, 5.4f, .11f, .28f, .31f, .15f, .31f);
+            for (int i = 0; i < 13; i++) {
+                float x = 4.45f + i * .42f;
+                float r = .55f + (i % 3) * .12f;
+                float g = .20f + (i % 2) * .10f;
+                box(x, 1.81f + row * .68f, 1.32f, .12f, .36f, .15f, r, g, .63f);
+            }
+        }
+        // Pointed-arch neon windows on the far wall.
+        for (float x : new float[]{2.1f, 11.9f}) {
+            box(x, 1.85f, .28f, 1.78f, 2.75f, .11f, .28f, .12f, .32f);
+            box(x, 1.88f, .34f, 1.5f, 2.45f, .055f, .75f, .28f, .68f);
+            box(x, 1.86f, .39f, 1.25f, 2.22f, .035f, .25f, .09f, .38f);
+            for (float dx : new float[]{-.45f, -.15f, .15f, .45f})
+                box(x + dx, 1.86f, .42f, .035f, 2.28f, .035f, .9f, .34f, .78f);
+            box(x, 3.12f, .42f, 1.65f, .10f, .14f, .76f, .32f, .66f);
+            box(x, 3.35f, .42f, .14f, .45f, .14f, .78f, .36f, .72f);
+        }
+        // Columns and gothic moulding.
+        for (float x : new float[]{.8f, 4.3f, 9.7f, 13.2f}) {
+            box(x, 1.85f, 5.5f, .23f, 3.65f, .23f, .28f, .16f, .34f);
+            box(x, 3.5f, 5.5f, .42f, .18f, .42f, .65f, .31f, .56f);
+            box(x, .18f, 5.5f, .42f, .18f, .42f, .65f, .31f, .56f);
+        }
+        // Tables, stools, lanterns and sideboards.
+        box(3.3f, .74f, 7.2f, 1.3f, .14f, 1.05f, .31f, .19f, .31f);
+        box(3.3f, .35f, 7.2f, .12f, .75f, .12f, .24f, .15f, .26f);
+        box(10.7f, .74f, 8.2f, 1.3f, .14f, 1.05f, .31f, .19f, .31f);
+        box(10.7f, .35f, 8.2f, .12f, .75f, .12f, .24f, .15f, .26f);
+        for (float x : new float[]{1.1f, 12.7f}) {
+            box(x, 1.05f, 6.7f, .3f, .62f, .3f, .31f, .16f, .31f);
+            box(x, 1.42f, 6.7f, .09f, .22f, .09f, .95f, .48f, .82f);
+        }
+        // The secret chamber becomes visible after the mirror is activated.
+        if (world.isSecretOpen()) {
+            box(16.2f, -.12f, 6.4f, 3.5f, .24f, 6.2f, .12f, .07f, .17f);
+            box(16.2f, 2f, 3.32f, 3.5f, 4f, .18f, .17f, .075f, .2f);
+            box(18f, 2f, 6.3f, .18f, 4f, 6.1f, .17f, .075f, .2f);
+            box(16.2f, 2f, 9.47f, 3.5f, 4f, .18f, .17f, .075f, .2f);
+            box(16.2f, .76f, 4.7f, 1.35f, .14f, .65f, .31f, .18f, .32f);
+            box(16.2f, 1.5f, 4.45f, .08f, 1.2f, .08f, .68f, .35f, .58f);
+        }
+    }
+
+    private void drawProps() {
+        // Three non-consumable fantasy keys: glowing vessels.
+        float[][] p = {{2.5f, 8.4f}, {11.2f, 9.6f}, {10.8f, 3.0f}};
+        float[][] colors = {{1f, .28f, .72f}, {.56f, .40f, 1f}, {.30f, .86f, .82f}};
+        for (int i = 0; i < 3; i++) {
+            if (world.isElixirTaken(i)) continue;
+            float x = p[i][0], z = p[i][1];
+            float[] c = colors[i];
+            box(x, .14f, z, .62f, .09f, .62f, .28f, .13f, .34f);
+            box(x, .44f, z, .34f, .47f, .34f, c[0] * .64f, c[1] * .64f, c[2] * .64f);
+            box(x, .72f, z, .20f, .11f, .20f, .78f, .53f, .79f);
+            box(x, .82f, z, .13f, .09f, .13f, .48f, .27f, .52f);
+        }
+        // Magic mirror.
+        box(12.4f, 1.55f, 2.15f, .22f, 2.65f, 1.45f, .30f, .15f, .35f);
+        box(12.25f, 1.55f, 2.10f, .08f, 2.34f, 1.17f,
+                world.isMirrorOpened() ? .75f : .38f,
+                world.isMirrorOpened() ? .48f : .25f,
+                world.isMirrorOpened() ? .93f : .52f);
+        if (!world.isSecretOpen()) {
+            box(14.15f, 1.8f, 6.8f, .18f, 3.5f, 1.25f, .32f, .14f, .36f);
+            box(14.03f, 1.75f, 6.8f, .10f, 3.1f, 1.0f, .16f, .08f, .22f);
+        }
+        // Collectible lore props in the first room.
+        box(3.2f, .88f, 5.7f, .55f, .30f, .48f, .48f, .28f, .48f);
+        box(2.4f, .93f, 10.2f, .62f, .14f, .48f, .48f, .24f, .34f);
+        if (world.isSecretOpen()) {
+            if (!world.isPaintingFound()) {
+                box(16.2f, 1.75f, 3.55f, .12f, 1.4f, 1.0f, .72f, .39f, .61f);
+                box(16.10f, 1.75f, 3.50f, .06f, 1.18f, .78f, .23f, .12f, .28f);
+            }
+            if (!world.isMemoryFound()) {
+                box(17.1f, .25f, 7f, .42f, .10f, .42f, .30f, .2f, .42f);
+                box(17.1f, .57f, 7f, .20f, .42f, .20f, .5f, .65f, 1f);
+            }
+            if (!world.isSpiritFreed()) {
+                box(15.7f, .85f, 9f, .24f, .24f, .24f, .33f, .88f, .82f);
+            }
+            box(17f, .25f, 4.3f, 1.0f, .18f, .82f, .35f, .22f, .42f);
+        }
+    }
+
+    private void drawBox(float x, float y, float z, float sx, float sy, float sz,
+                         float r, float g, float b) {
+        Matrix.setIdentityM(model, 0);
+        Matrix.translateM(model, 0, x, y, z);
+        Matrix.scaleM(model, 0, sx, sy, sz);
+        Matrix.multiplyMM(mvp, 0, viewProjection, 0, model, 0);
+        GLES20.glUniformMatrix4fv(uMvp, 1, false, mvp, 0);
+        GLES20.glUniform4f(uColor, r, g, b, 1f);
+        cubeBuffer.position(0);
+        GLES20.glEnableVertexAttribArray(aPos);
+        GLES20.glVertexAttribPointer(aPos, 3, GLES20.GL_FLOAT, false, 24, cubeBuffer);
+        cubeBuffer.position(3);
+        GLES20.glEnableVertexAttribArray(aNormal);
+        GLES20.glVertexAttribPointer(aNormal, 3, GLES20.GL_FLOAT, false, 24, cubeBuffer);
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, 36);
+    }
+
+    private void drawPortrait(CharacterAnimator.Pose pose) {
+        GLES20.glDisable(GLES20.GL_DEPTH_TEST);
+        GLES20.glEnable(GLES20.GL_BLEND);
+        GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
+        GLES20.glUseProgram(spriteProgram);
+
+        float aspect = portrait == null ? .68f : (float)portrait.getWidth() / Math.max(1, portrait.getHeight());
+        float spriteHeight = world.isMenu() ? 1.45f : 1.52f;
+        float screenAspect = (float)width / (float)height;
+        float spriteWidth = spriteHeight * aspect / screenAspect;
+        float centerX = world.isMenu() ? 0f : .64f;
+        float bottom = -1.02f + pose.offsetY;
+        float cx = centerX + pose.offsetX;
+        float cy = bottom + spriteHeight * .5f;
+        float halfW = spriteWidth * .5f * pose.scale;
+        float halfH = spriteHeight * .5f * pose.scale;
+        float angle = (float)Math.toRadians(pose.rotation);
+        float co = (float)Math.cos(angle), si = (float)Math.sin(angle);
+        float[][] corners = {{-halfW,-halfH,0,1},{halfW,-halfH,1,1},{-halfW,halfH,0,0},{halfW,halfH,1,0}};
+        float[] data = new float[16];
+        for (int i = 0; i < 4; i++) {
+            float x = corners[i][0], y = corners[i][1];
+            data[i*4] = cx + x*co - y*si;
+            data[i*4+1] = cy + x*si + y*co;
+            data[i*4+2] = corners[i][2];
+            data[i*4+3] = corners[i][3];
+        }
+        spriteBuffer.clear();
+        spriteBuffer.put(data).position(0);
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, portraitTexture);
+        GLES20.glUniform1i(sSampler, 0);
+        GLES20.glUniform1f(sAlpha, pose.alpha);
+        GLES20.glEnableVertexAttribArray(sPos);
+        GLES20.glVertexAttribPointer(sPos, 2, GLES20.GL_FLOAT, false, 16, spriteBuffer);
+        spriteBuffer.position(2);
+        GLES20.glEnableVertexAttribArray(sUv);
+        GLES20.glVertexAttribPointer(sUv, 2, GLES20.GL_FLOAT, false, 16, spriteBuffer);
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
+        GLES20.glDisable(GLES20.GL_BLEND);
+        GLES20.glEnable(GLES20.GL_DEPTH_TEST);
+    }
+
+    private void loadPortrait() {
+        try {
+            InputStream stream = context.getAssets().open("famm_portrait.webp");
+            BitmapFactory.Options options = new BitmapFactory.Options();
+            options.inScaled = false;
+            portrait = BitmapFactory.decodeStream(stream, null, options);
+            stream.close();
+            if (portrait != null) {
+                int[] texture = new int[1];
+                GLES20.glGenTextures(1, texture, 0);
+                portraitTexture = texture[0];
+                GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, portraitTexture);
+                GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
+                GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
+                GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
+                GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
+                GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, portrait, 0);
+            }
+        } catch (Exception ignored) {
+            portrait = null;
+        }
+    }
+
+    private FloatBuffer makeCube() {
+        float[] vertices = new float[36 * 6];
+        int[] cursor = {0};
+        face(vertices,cursor,new float[]{-.5f,-.5f,.5f},new float[]{.5f,-.5f,.5f},
+                new float[]{.5f,.5f,.5f},new float[]{-.5f,.5f,.5f},0,0,1);
+        face(vertices,cursor,new float[]{.5f,-.5f,-.5f},new float[]{-.5f,-.5f,-.5f},
+                new float[]{-.5f,.5f,-.5f},new float[]{.5f,.5f,-.5f},0,0,-1);
+        face(vertices,cursor,new float[]{-.5f,-.5f,-.5f},new float[]{-.5f,-.5f,.5f},
+                new float[]{-.5f,.5f,.5f},new float[]{-.5f,.5f,-.5f},-1,0,0);
+        face(vertices,cursor,new float[]{.5f,-.5f,.5f},new float[]{.5f,-.5f,-.5f},
+                new float[]{.5f,.5f,-.5f},new float[]{.5f,.5f,.5f},1,0,0);
+        face(vertices,cursor,new float[]{-.5f,.5f,.5f},new float[]{.5f,.5f,.5f},
+                new float[]{.5f,.5f,-.5f},new float[]{-.5f,.5f,-.5f},0,1,0);
+        face(vertices,cursor,new float[]{-.5f,-.5f,-.5f},new float[]{.5f,-.5f,-.5f},
+                new float[]{.5f,-.5f,.5f},new float[]{-.5f,-.5f,.5f},0,-1,0);
+        FloatBuffer buffer = ByteBuffer.allocateDirect(vertices.length * 4)
+                .order(ByteOrder.nativeOrder()).asFloatBuffer();
+        buffer.put(vertices).position(0);
+        return buffer;
+    }
+
+    private void face(float[] out, int[] cursor, float[] a, float[] b, float[] c, float[] d,
+                      float nx, float ny, float nz) {
+        float[][] points = {a,b,c,a,c,d};
+        for (float[] p : points) {
+            out[cursor[0]++] = p[0]; out[cursor[0]++] = p[1]; out[cursor[0]++] = p[2];
+            out[cursor[0]++] = nx; out[cursor[0]++] = ny; out[cursor[0]++] = nz;
+        }
+    }
+
+    private int buildProgram(String vertex, String fragment) {
+        int vs = compileShader(GLES20.GL_VERTEX_SHADER, vertex);
+        int fs = compileShader(GLES20.GL_FRAGMENT_SHADER, fragment);
+        int program = GLES20.glCreateProgram();
+        GLES20.glAttachShader(program, vs);
+        GLES20.glAttachShader(program, fs);
+        GLES20.glLinkProgram(program);
+        int[] status = new int[1];
+        GLES20.glGetProgramiv(program, GLES20.GL_LINK_STATUS, status, 0);
+        if (status[0] == 0) {
+            String error = GLES20.glGetProgramInfoLog(program);
+            GLES20.glDeleteProgram(program);
+            throw new IllegalStateException("Shader link failed: " + error);
+        }
+        GLES20.glDeleteShader(vs);
+        GLES20.glDeleteShader(fs);
+        return program;
+    }
+
+    private int compileShader(int type, String source) {
+        int shader = GLES20.glCreateShader(type);
+        GLES20.glShaderSource(shader, source);
+        GLES20.glCompileShader(shader);
+        int[] status = new int[1];
+        GLES20.glGetShaderiv(shader, GLES20.GL_COMPILE_STATUS, status, 0);
+        if (status[0] == 0) {
+            String error = GLES20.glGetShaderInfoLog(shader);
+            GLES20.glDeleteShader(shader);
+            throw new IllegalStateException("Shader compile failed: " + error);
+        }
+        return shader;
+    }
+}

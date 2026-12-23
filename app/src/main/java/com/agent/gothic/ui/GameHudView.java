@@ -1,0 +1,232 @@
+package com.agent.gothic.ui;
+
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.view.MotionEvent;
+import android.view.View;
+import com.agent.gothic.engine.GameInput;
+import com.agent.gothic.engine.GameWorld;
+
+public final class GameHudView extends View {
+    private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final GameWorld world;
+    private final GameInput input;
+    private float density;
+    private int width, height;
+    private boolean joystick = false;
+    private boolean turning = false;
+    private float lastX, lastY;
+    private final RectF startRect = new RectF();
+    private final RectF interactRect = new RectF();
+    private final RectF sprintRect = new RectF();
+    private final RectF continueRect = new RectF();
+    private final RectF[] runeRects = {new RectF(),new RectF(),new RectF()};
+
+    public GameHudView(Context context, GameWorld world, GameInput input) {
+        super(context);
+        this.world = world;
+        this.input = input;
+        density = getResources().getDisplayMetrics().density;
+        setLayerType(View.LAYER_TYPE_HARDWARE, null);
+        setFocusable(true);
+    }
+
+    private float d(float value) { return value * density; }
+
+    @Override protected void onDraw(Canvas canvas) {
+        super.onDraw(canvas);
+        width = getWidth();
+        height = getHeight();
+        if (world.isMenu()) {
+            drawMenu(canvas);
+        } else {
+            drawHud(canvas);
+            if (world.hasDialogue()) drawDialogue(canvas);
+            if (world.isPuzzleOpen()) drawPuzzle(canvas);
+            if (world.isPaused()) drawPause(canvas);
+        }
+        postInvalidateOnAnimation();
+    }
+
+    private void drawMenu(Canvas c) {
+        p.setColor(0xB9090412); c.drawRect(0,0,width,height,p);
+        p.setTextAlign(Paint.Align.CENTER);
+        p.setTypeface(android.graphics.Typeface.create("serif", android.graphics.Typeface.BOLD));
+        p.setTextSize(d(36)); p.setColor(0xFFFF76BD);
+        c.drawText("PUKEY GODDESS", width*.5f, height*.28f, p);
+        p.setTextSize(d(22)); p.setColor(0xFFF4D9EA);
+        c.drawText("SHOT TRICK", width*.5f, height*.28f+d(32), p);
+        p.setTextSize(d(11)); p.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        p.setColor(0xFFD7A2CF);
+        c.drawText("THE PANDÆMONIUM · NATIVE 3D ENGINE", width*.5f, height*.28f+d(65), p);
+        startRect.set(width*.5f-d(142),height*.66f,width*.5f+d(142),height*.66f+d(54));
+        panel(c,startRect,0xF04C1E48,0xFFFFA9D6);
+        p.setColor(Color.WHITE);p.setTextSize(d(15));p.setTextAlign(Paint.Align.CENTER);
+        c.drawText("ВОЙТИ В ПАНДЕМОНИУМ",width*.5f,height*.66f+d(34),p);
+        p.setColor(0xFFC9B5D0);p.setTextSize(d(10));
+        c.drawText("Собственный Android / OpenGL ES 2.0 engine",width*.5f,height*.66f+d(82),p);
+    }
+
+    private void drawHud(Canvas c) {
+        RectF top = new RectF(d(14),d(12),width-d(14),d(58));
+        panel(c,top,0xB9160E21,0x99D777B7);
+        p.setTextAlign(Paint.Align.LEFT);p.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        p.setTextSize(d(10));p.setColor(0xFFFF9BD1);
+        c.drawText("PANDÆMONIUM  ·  FAMM SUL",d(26),d(28),p);
+        p.setTextSize(d(12));p.setColor(Color.WHITE);
+        c.drawText(world.getObjective(),d(26),d(47),p);
+
+        drawJoystick(c);
+        sprintRect.set(width-d(194),height-d(84),width-d(108),height-d(20));
+        panel(c,sprintRect,0xB92D1939,0xFFBD81BE);
+        p.setTextAlign(Paint.Align.CENTER);p.setTextSize(d(10));p.setColor(0xFFFFE7F5);
+        c.drawText("БЕГ",sprintRect.centerX(),sprintRect.centerY()+d(4),p);
+        interactRect.set(width-d(94),height-d(112),width-d(18),height-d(36));
+        panel(c,interactRect,0xEA8B286B,0xFFFFB8DF);
+        p.setTextSize(d(13));p.setColor(Color.WHITE);
+        c.drawText("E",interactRect.centerX(),interactRect.centerY()-d(2),p);
+        p.setTextSize(d(8));c.drawText("ДЕЙСТВИЕ",interactRect.centerX(),interactRect.centerY()+d(15),p);
+
+        String prompt = world.getPrompt();
+        if (!prompt.isEmpty() && !world.hasDialogue() && !world.isPuzzleOpen()) {
+            RectF pr = new RectF(width*.28f,height-d(54),width*.72f,height-d(20));
+            panel(c,pr,0xD91A0E24,0xFFE783C1);
+            p.setColor(0xFFFFD8EF);p.setTextSize(d(10));p.setTextAlign(Paint.Align.CENTER);
+            c.drawText(prompt,pr.centerX(),pr.centerY()+d(4),p);
+        }
+        RectF mini = new RectF(width-d(120),d(70),width-d(14),d(142));
+        panel(c,mini,0xB9150D20,0x777B4C86);
+        p.setColor(0xFF9E7BA4);p.setStrokeWidth(d(1));p.setStyle(Paint.Style.STROKE);
+        c.drawRect(mini.left+d(10),mini.top+d(10),mini.right-d(10),mini.bottom-d(10),p);
+        p.setStyle(Paint.Style.FILL);p.setColor(0xFFFF8EC9);
+        c.drawCircle(mini.left+d(42),mini.top+d(45),d(4),p);
+        p.setColor(0xFFE8B4F1);c.drawCircle(mini.left+d(69),mini.top+d(30),d(3),p);
+        p.setTextSize(d(8));p.setTextAlign(Paint.Align.LEFT);p.setColor(0xFFD7C1DF);
+        c.drawText("ЭЛИКСИРЫ "+world.getElixirCount()+"/3",mini.left+d(8),mini.bottom-d(5),p);
+    }
+
+    private void drawJoystick(Canvas c) {
+        float cx=d(84), cy=height-d(80), r=d(58);
+        p.setStyle(Paint.Style.FILL);p.setColor(0x55281839);c.drawCircle(cx,cy,r,p);
+        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(d(2));p.setColor(0xA9E891CC);c.drawCircle(cx,cy,r,p);
+        p.setColor(0xAAE7B5DA);c.drawCircle(cx,cy,d(22),p);
+        p.setStyle(Paint.Style.FILL);p.setTextAlign(Paint.Align.CENTER);
+        p.setTextSize(d(12));p.setColor(0xFFFFEAF7);
+        c.drawText("✥",cx,cy+d(4),p);
+    }
+
+    private void drawDialogue(Canvas c) {
+        RectF box = new RectF(d(16),height-d(145),width*.63f,height-d(18));
+        panel(c,box,0xEC1C102A,0xFFE68AC0);
+        RectF inner = new RectF(box.left+d(5),box.top+d(5),box.right-d(5),box.bottom-d(5));
+        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(d(1));p.setColor(0x99894D83);c.drawRoundRect(inner,d(10),d(10),p);p.setStyle(Paint.Style.FILL);
+        p.setTextAlign(Paint.Align.LEFT);p.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        p.setTextSize(d(10));p.setColor(0xFFFF9ED1);c.drawText("ФАММ СУЛЬ",box.left+d(14),box.top+d(24),p);
+        p.setTypeface(android.graphics.Typeface.create("serif",android.graphics.Typeface.NORMAL));
+        p.setTextSize(d(14));p.setColor(0xFFFFF0FA);
+        drawWrapped(c,world.getDialogueLine(),box.left+d(14),box.top+d(48),box.width()-d(28),d(19));
+        p.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);p.setTextSize(d(8));p.setTextAlign(Paint.Align.RIGHT);
+        p.setColor(0xFFD2A9CC);c.drawText("НАЖМИ ДЛЯ ПРОДОЛЖЕНИЯ",box.right-d(12),box.bottom-d(10),p);
+    }
+
+    private void drawPuzzle(Canvas c) {
+        p.setColor(0xE9090412);c.drawRect(0,0,width,height,p);
+        RectF panel = new RectF(width*.25f,height*.2f,width*.75f,height*.8f);
+        panel(c,panel,0xF31B0F2A,0xFFE68AC0);
+        p.setTextAlign(Paint.Align.CENTER);p.setTextSize(d(19));p.setColor(0xFFFFA8D8);
+        c.drawText("АЛТАРЬ ТРЁХ РУН",panel.centerX(),panel.top+d(45),p);
+        p.setTextSize(d(11));p.setColor(0xFFE8D6EA);
+        c.drawText("Луна  →  Звезда  →  Ключ",panel.centerX(),panel.top+d(78),p);
+        String[] glyph={"✦","◇","☾"};
+        float cy=panel.centerY()+d(4), gap=d(74);
+        for(int i=0;i<3;i++){
+            float cx=panel.centerX()+(i-1)*gap;
+            runeRects[i].set(cx-d(27),cy-d(27),cx+d(27),cy+d(27));
+            panel(c,runeRects[i],0xFF48234F,0xFFFFB5E4);
+            p.setColor(Color.WHITE);p.setTextSize(d(28));p.setTextAlign(Paint.Align.CENTER);
+            c.drawText(glyph[i],cx,cy+d(10),p);
+        }
+        p.setTextSize(d(10));p.setColor(0xFFE9C9E1);
+        c.drawText(world.getPuzzleHint(),panel.centerX(),panel.bottom-d(25),p);
+    }
+
+    private void drawPause(Canvas c) {
+        p.setColor(0xD9090412);c.drawRect(0,0,width,height,p);
+        p.setTextAlign(Paint.Align.CENTER);p.setTextSize(d(26));p.setColor(0xFFFF9BD1);
+        c.drawText("ПАУЗА",width*.5f,height*.42f,p);
+        continueRect.set(width*.5f-d(115),height*.52f,width*.5f+d(115),height*.52f+d(48));
+        panel(c,continueRect,0xFF4C214C,0xFFFFB1DA);
+        p.setColor(Color.WHITE);p.setTextSize(d(13));c.drawText("ПРОДОЛЖИТЬ",continueRect.centerX(),continueRect.centerY()+d(4),p);
+    }
+
+    private void drawWrapped(Canvas c,String text,float x,float y,float maxWidth,float lineHeight) {
+        if(text==null)return;
+        StringBuilder line=new StringBuilder();String[] words=text.split(" ");int rows=0;
+        for(String word:words){
+            String candidate=line.length()==0?word:line+" "+word;
+            if(p.measureText(candidate)>maxWidth&&line.length()>0){
+                c.drawText(line.toString(),x,y+rows*lineHeight,p);line.setLength(0);line.append(word);rows++;
+                if(rows>=3)break;
+            }else{if(line.length()>0)line.append(' ');line.append(word);}
+        }
+        if(rows<3&&line.length()>0)c.drawText(line.toString(),x,y+rows*lineHeight,p);
+    }
+
+    private void panel(Canvas c,RectF rect,int fill,int stroke) {
+        p.setStyle(Paint.Style.FILL);p.setColor(fill);c.drawRoundRect(rect,d(12),d(12),p);
+        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(d(1.3f));p.setColor(stroke);c.drawRoundRect(rect,d(12),d(12),p);
+        p.setStyle(Paint.Style.FILL);
+    }
+
+    @Override public boolean onTouchEvent(MotionEvent event) {
+        float x=event.getX(), y=event.getY();
+        int action=event.getActionMasked();
+        if(world.isMenu()) {
+            if(action==MotionEvent.ACTION_UP && startRect.contains(x,y)) world.startGame();
+            invalidate(); return true;
+        }
+        if(world.isPaused()) {
+            if(action==MotionEvent.ACTION_UP && continueRect.contains(x,y)) world.resumeGame();
+            invalidate(); return true;
+        }
+        if(world.isPuzzleOpen()) {
+            if(action==MotionEvent.ACTION_UP) {
+                for(int i=0;i<3;i++) if(runeRects[i].contains(x,y)) world.chooseRune(i);
+            }
+            invalidate();return true;
+        }
+        if(world.hasDialogue()) {
+            if(action==MotionEvent.ACTION_UP) world.advanceDialogue();
+            invalidate();return true;
+        }
+
+        if(action==MotionEvent.ACTION_DOWN) {
+            lastX=x;lastY=y;
+            if(interactRect.contains(x,y)) { world.interact(); invalidate(); return true; }
+            if(sprintRect.contains(x,y)) { input.sprint=true; return true; }
+            if(x<d(180) && y>height-d(170)) {
+                joystick=true; updateJoystick(x,y); return true;
+            }
+            turning=true;return true;
+        }
+        if(action==MotionEvent.ACTION_MOVE) {
+            if(joystick){updateJoystick(x,y);return true;}
+            if(turning){input.addTurn((x-lastX)*.0065f);lastX=x;lastY=y;return true;}
+        }
+        if(action==MotionEvent.ACTION_UP || action==MotionEvent.ACTION_CANCEL) {
+            joystick=false;turning=false;input.clearMovement();return true;
+        }
+        invalidate();
+        return true;
+    }
+
+    private void updateJoystick(float x,float y) {
+        float cx=d(84),cy=height-d(80),r=d(58);
+        float dx=Math.max(-1f,Math.min(1f,(x-cx)/r));
+        float dy=Math.max(-1f,Math.min(1f,(cy-y)/r));
+        input.strafe=dx;input.forward=dy;
+    }
+}
