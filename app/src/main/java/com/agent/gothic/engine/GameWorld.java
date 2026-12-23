@@ -82,7 +82,7 @@ public final class GameWorld {
     public synchronized CharacterAnimator getAnimator() { return animator; }
 
     public synchronized boolean isFammNear() {
-        return distance(playerX, playerZ, 7f, 2.25f) < 5.7f;
+        return distance(playerX, playerZ, 7f, 2.70f) < 5.7f;
     }
 
     public synchronized void update(GameInput input, float dt) {
@@ -131,7 +131,7 @@ public final class GameWorld {
         if (dialogueOpen) { advanceDialogue(); return; }
         if (puzzleOpen) return;
 
-        if (near(7f, 2.25f, 2.0f)) {
+        if (near(7f, 2.70f, 2.0f)) {
             if (endingSeen) {
                 showDialogue(new String[]{
                         "«Ты вернул Пандемониуму его воспоминания.»",
@@ -331,7 +331,7 @@ public final class GameWorld {
         if (menu) return "";
         if (dialogueOpen) return "НАЖМИ, ЧТОБЫ ПРОДОЛЖИТЬ";
         if (puzzleOpen) return "ВЫБЕРИ РУНУ";
-        if (near(7f, 2.25f, 2f)) return "E · ПОГОВОРИТЬ С ФАММ";
+        if (near(7f, 2.70f, 2f)) return "E · ПОГОВОРИТЬ С ФАММ";
         if (nearestElixir() >= 0) return "E · ВЗЯТЬ МАГИЧЕСКИЙ КЛЮЧ";
         if (near(12.4f, 2.35f, 1.9f)) return "E · ОСМОТРЕТЬ ЗЕРКАЛО";
         if (secretOpen && near(17f, 4.3f, 1.6f)) return "E · ИССЛЕДОВАТЬ АЛТАРЬ";
