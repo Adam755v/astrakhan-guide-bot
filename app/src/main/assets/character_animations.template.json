@@ -1,0 +1,33 @@
+{
+  "atlas": "character_atlas.webp",
+  "animations": {
+    "IDLE": {
+      "loop": true,
+      "frameDurationMs": 120,
+      "frames": [
+        { "x": 0, "y": 0, "w": 512, "h": 768 }
+      ]
+    },
+    "LISTEN": {
+      "loop": true,
+      "frameDurationMs": 100,
+      "frames": [
+        { "x": 512, "y": 0, "w": 512, "h": 768 }
+      ]
+    },
+    "TALK": {
+      "loop": true,
+      "frameDurationMs": 85,
+      "frames": [
+        { "x": 1024, "y": 0, "w": 512, "h": 768 }
+      ]
+    },
+    "GREET": {
+      "loop": false,
+      "frameDurationMs": 90,
+      "frames": [
+        { "x": 1536, "y": 0, "w": 512, "h": 768 }
+      ]
+    }
+  }
+}

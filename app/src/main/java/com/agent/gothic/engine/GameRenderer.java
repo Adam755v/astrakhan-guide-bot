@@ -33,6 +33,8 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
     private final float[] model = new float[16];
     private final float[] mvp = new float[16];
     private Bitmap portrait;
+    private CharacterSpriteAtlas characterAtlas;
+    private CharacterSpriteAtlas.Frame currentCharacterFrame;
     private long lastFrame;
 
     private static final String VERTEX =
@@ -88,6 +90,7 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         sSampler = GLES20.glGetUniformLocation(spriteProgram, "uTexture");
         sAlpha = GLES20.glGetUniformLocation(spriteProgram, "uAlpha");
         loadPortrait();
+        loadCharacterAtlas();
     }
 
     @Override public void onSurfaceChanged(javax.microedition.khronos.opengles.GL10 gl, int w, int h) {
@@ -103,6 +106,8 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         lastFrame = now;
         world.update(input, dt);
         CharacterAnimator.Pose pose = world.getAnimator().update(dt);
+        currentCharacterFrame = characterAtlas == null ? null
+                : characterAtlas.advance(world.getAnimator().getClip(), dt);
 
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT | GLES20.GL_DEPTH_BUFFER_BIT);
         float yaw = world.getYaw();
@@ -120,8 +125,9 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         GLES20.glEnable(GLES20.GL_DEPTH_TEST);
         drawRoom();
         drawProps();
-        if (!world.isMenu() && portraitTexture != 0) drawWorldFamm(pose);
-        if (portraitTexture != 0 && (world.isMenu() || world.hasDialogue())) drawPortrait(pose);
+        int characterTexture = activeCharacterTexture();
+        if (!world.isMenu() && characterTexture != 0) drawWorldFamm(pose);
+        if (characterTexture != 0 && (world.isMenu() || world.hasDialogue())) drawPortrait(pose);
     }
 
     private void drawRoom() {
@@ -195,14 +201,22 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
      * the lower part of the sprite, making her appear to stand behind the bar.
      */
     private void drawWorldFamm(CharacterAnimator.Pose pose) {
-        if (portraitTexture == 0 || portrait == null) return;
+        int characterTexture = activeCharacterTexture();
+        CharacterSpriteAtlas.Frame frame = currentCharacterFrame;
+        if (characterTexture == 0 || (frame == null && portrait == null)) return;
 
         float time = (float)(System.nanoTime() * 1.0e-9);
         float bob = (float)Math.sin(time * 2.0f) * .025f + pose.offsetY * .20f;
         float scale = Math.max(.94f, Math.min(1.06f, pose.scale));
         float spriteHeight = 3.72f * scale;
-        float aspect = (float)portrait.getWidth() / Math.max(1, portrait.getHeight());
+        float aspect = frame == null
+                ? (float)portrait.getWidth() / Math.max(1, portrait.getHeight())
+                : (float)frame.width / Math.max(1, frame.height);
         float spriteWidth = spriteHeight * aspect;
+        float u0 = frame == null ? 0f : frame.u0;
+        float u1 = frame == null ? 1f : frame.u1;
+        float vTop = frame == null ? 0f : frame.vTop;
+        float vBottom = frame == null ? 1f : frame.vBottom;
         float centerX = 7.0f + pose.offsetX * 5.0f;
         float bottomY = .18f + bob;
         float topY = bottomY + spriteHeight;
@@ -216,10 +230,10 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         float co = (float)Math.cos(angle);
         float si = (float)Math.sin(angle);
         float[] vertices = {
-                centerX + left * co - (-halfH) * si, centerY + left * si + (-halfH) * co, z, 0f, 1f,
-                centerX + right * co - (-halfH) * si, centerY + right * si + (-halfH) * co, z, 1f, 1f,
-                centerX + left * co - halfH * si, centerY + left * si + halfH * co, z, 0f, 0f,
-                centerX + right * co - halfH * si, centerY + right * si + halfH * co, z, 1f, 0f
+                centerX + left * co - (-halfH) * si, centerY + left * si + (-halfH) * co, z, u0, vBottom,
+                centerX + right * co - (-halfH) * si, centerY + right * si + (-halfH) * co, z, u1, vBottom,
+                centerX + left * co - halfH * si, centerY + left * si + halfH * co, z, u0, vTop,
+                centerX + right * co - halfH * si, centerY + right * si + halfH * co, z, u1, vTop
         };
         worldSpriteBuffer.clear();
         worldSpriteBuffer.put(vertices).position(0);
@@ -237,7 +251,7 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         GLES20.glUniform1i(wsSampler, 0);
         GLES20.glUniform1f(wsAlpha, pose.alpha);
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
-        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, portraitTexture);
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, characterTexture);
 
         worldSpriteBuffer.position(0);
         GLES20.glEnableVertexAttribArray(wsPos);
@@ -322,12 +336,22 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
     }
 
     private void drawPortrait(CharacterAnimator.Pose pose) {
+        int characterTexture = activeCharacterTexture();
+        CharacterSpriteAtlas.Frame frame = currentCharacterFrame;
+        if (characterTexture == 0 || (frame == null && portrait == null)) return;
+
         GLES20.glDisable(GLES20.GL_DEPTH_TEST);
         GLES20.glEnable(GLES20.GL_BLEND);
         GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
         GLES20.glUseProgram(spriteProgram);
 
-        float aspect = portrait == null ? .68f : (float)portrait.getWidth() / Math.max(1, portrait.getHeight());
+        float aspect = frame == null
+                ? (portrait == null ? .68f : (float)portrait.getWidth() / Math.max(1, portrait.getHeight()))
+                : (float)frame.width / Math.max(1, frame.height);
+        float u0 = frame == null ? 0f : frame.u0;
+        float u1 = frame == null ? 1f : frame.u1;
+        float vTop = frame == null ? 0f : frame.vTop;
+        float vBottom = frame == null ? 1f : frame.vBottom;
         float spriteHeight = world.isMenu() ? 1.35f : .98f;
         float screenAspect = (float)width / (float)height;
         float spriteWidth = spriteHeight * aspect / screenAspect;
@@ -339,7 +363,8 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         float halfH = spriteHeight * .5f * pose.scale;
         float angle = (float)Math.toRadians(pose.rotation);
         float co = (float)Math.cos(angle), si = (float)Math.sin(angle);
-        float[][] corners = {{-halfW,-halfH,0,1},{halfW,-halfH,1,1},{-halfW,halfH,0,0},{halfW,halfH,1,0}};
+        float[][] corners = {{-halfW,-halfH,u0,vBottom},{halfW,-halfH,u1,vBottom},
+                {-halfW,halfH,u0,vTop},{halfW,halfH,u1,vTop}};
         float[] data = new float[16];
         for (int i = 0; i < 4; i++) {
             float x = corners[i][0], y = corners[i][1];
@@ -350,7 +375,7 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         }
         spriteBuffer.clear();
         spriteBuffer.put(data).position(0);
-        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, portraitTexture);
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, characterTexture);
         GLES20.glUniform1i(sSampler, 0);
         GLES20.glUniform1f(sAlpha, pose.alpha);
         GLES20.glEnableVertexAttribArray(sPos);
@@ -399,6 +424,22 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         mask.recycle();
         if (source != output) source.recycle();
         return output;
+    }
+
+    private void loadCharacterAtlas() {
+        characterAtlas = CharacterSpriteAtlas.load(context);
+        if (characterAtlas != null && !characterAtlas.uploadTexture()) {
+            characterAtlas = null;
+            currentCharacterFrame = null;
+        }
+    }
+
+    private int activeCharacterTexture() {
+        if (characterAtlas != null && currentCharacterFrame != null
+                && characterAtlas.getTextureId() != 0) {
+            return characterAtlas.getTextureId();
+        }
+        return portraitTexture;
     }
 
     private void loadPortrait() {
