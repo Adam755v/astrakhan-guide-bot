@@ -78,6 +78,19 @@
 
 #quick{position:absolute;left:12px;top:66px;display:flex;gap:5px;pointer-events:auto;z-index:2}
 #quick button{border:1px solid #b66ca477;border-radius:9px;padding:7px 8px;background:#170d22e8;color:#f5d6ec;font:700 8px system-ui;letter-spacing:.08em}
+
+#puzzle{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:20px;background:#05020bdd;z-index:9}
+#puzzle.open{display:flex}
+#puzzlebox{width:min(420px,100%);padding:20px;border:1px solid #d88ac2;border-radius:16px;background:linear-gradient(145deg,#321c3d,#160e20);box-shadow:0 12px 40px #000b;text-align:center}
+#puzzlebox h2{color:#ffd2eb;font:25px Georgia;margin:7px 0}
+#puzzlePrompt{font:12px/1.5 system-ui;color:#e5d1e8;min-height:36px}
+#puzzleSymbols{display:flex;justify-content:center;gap:14px;margin:12px 0 16px}
+#puzzleSymbols span{width:50px;height:50px;border-radius:12px;border:1px solid #80518e;background:#21142d;display:grid;place-items:center;color:#e6c6ff;font-size:26px;opacity:.35;transition:.15s}
+#puzzleSymbols span.flash{opacity:1;transform:scale(1.1);box-shadow:0 0 18px #d16bed}
+#puzzleChoices{display:flex;justify-content:center;gap:12px}
+#puzzleChoices button{width:64px;height:64px;border:1px solid #db83bd;border-radius:14px;background:linear-gradient(145deg,#4c2b5b,#21142d);color:#ffe8fa;font-size:27px}
+#puzzleChoices button:disabled{opacity:.35}
+#puzzleClose{margin-top:16px;border:1px solid #c975ad;border-radius:9px;background:#52234d;color:#fff;padding:9px 16px;font:700 10px system-ui}
 #journal{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:20px;background:#05020bdd;z-index:8}
 #journal.open{display:flex}
 #journalbox{width:min(440px,100%);max-height:80vh;overflow:auto;padding:20px;border:1px solid #d88ac2;border-radius:16px;background:linear-gradient(145deg,#321c3d,#160e20);box-shadow:0 12px 40px #000b}
@@ -114,7 +127,7 @@
 <button id="interact">E<br>ОСМОТРЕТЬ</button>
 <div id="menu"><div class="sub">A GOTHIC FANTASY ADVENTURE</div><h1>VEIL BAR<span>PANDÆMONIUM</span></h1><div class="sub">THE PANDÆMONIUM</div><div class="cover avatar-mount"></div><button class="action" id="start">ВОЙТИ В БАР</button><button class="action" id="rules" style="background:linear-gradient(120deg,#382447,#21132c)">КАК ИГРАТЬ</button><div class="note">Исследуй трёхмерный бар, находи забытые реликвии и разговаривай с Ноксой. Управление: кнопки на экране или WASD. Перетаскивай экран, чтобы осмотреться.</div></div>
 <div id="help"><div id="helpbox"><h2>Пандемониум</h2>Перед тобой полноценная трёхмерная сцена бара от первого лица. Исследуй комнаты, подходи к предметам и нажимай E. Собери три фрагмента печати, найди зеркало и поговори с Ноксой. Управление: ▲/▼ — движение, ◀/▶ — поворот; свайп по экрану — обзор; на ПК — WASD и E.<br><button id="closeHelp">ПОНЯТНО</button></div></div>
-<div id="journal"><div id="journalbox"><div class="eyebrow">PANDÆMONIUM ARCHIVE</div><h2>Журнал путешественника</h2><div id="journalText"></div><button id="closeJournal">ЗАКРЫТЬ</button></div></div>
+<div id="puzzle"><div id="puzzlebox"><div class="eyebrow">THE MEMORY SEAL</div><h2>Алтарь трёх рун</h2><p id="puzzlePrompt">Запомни последовательность символов.</p><div id="puzzleSymbols"><span id="sym0">✦</span><span id="sym1">◇</span><span id="sym2">☾</span></div><div id="puzzleChoices"><button data-rune="0">✦</button><button data-rune="1">◇</button><button data-rune="2">☾</button></div><button id="puzzleClose">ВЫЙТИ</button></div></div><div id="journal"><div id="journalbox"><div class="eyebrow">PANDÆMONIUM ARCHIVE</div><h2>Журнал путешественника</h2><div id="journalText"></div><button id="closeJournal">ЗАКРЫТЬ</button></div></div>
 <script>const $=id=>document.getElementById(id);
 const avatarMarkup="<svg class=\"avatar\" viewBox=\"0 0 300 430\" role=\"img\" aria-label=\"Нокса Вейл, хозяйка бара\">\n<defs>\n <linearGradient id=\"hairA\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop stop-color=\"#b58be4\"/><stop offset=\".48\" stop-color=\"#57366f\"/><stop offset=\"1\" stop-color=\"#21152f\"/></linearGradient>\n <linearGradient id=\"coatA\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop stop-color=\"#40304e\"/><stop offset=\"1\" stop-color=\"#171420\"/></linearGradient>\n <linearGradient id=\"skinA\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop stop-color=\"#ffe4e5\"/><stop offset=\"1\" stop-color=\"#d89fb9\"/></linearGradient>\n</defs>\n<g class=\"back-hair\">\n <path d=\"M75 143Q35 105 53 53Q77 3 151 13Q236 3 252 63Q273 121 226 185L248 320Q213 361 174 318L122 352Q68 326 58 266Z\" fill=\"url(#hairA)\" stroke=\"#d7a8ea\" stroke-width=\"4\"/>\n <path d=\"M79 91Q45 143 59 248L38 317Q90 355 112 282L115 130Z\" fill=\"#362347\"/>\n <path d=\"M221 86Q260 142 238 249L265 312Q220 357 191 282L189 126Z\" fill=\"#2c1d3d\"/>\n</g>\n<g class=\"body\">\n <path d=\"M86 260Q61 276 38 346L56 371Q91 363 113 316L125 292Z\" fill=\"#392946\" stroke=\"#ad82bd\" stroke-width=\"3\"/>\n <path d=\"M215 260Q241 281 263 346L246 371Q210 363 187 316L176 292Z\" fill=\"#392946\" stroke=\"#ad82bd\" stroke-width=\"3\"/>\n <path d=\"M113 237Q84 253 78 315L62 430H238L222 315Q214 252 187 237Z\" fill=\"url(#coatA)\" stroke=\"#b48ac4\" stroke-width=\"4\"/>\n <path d=\"M122 243L150 281L179 243L191 337H109Z\" fill=\"#f3dbe8\"/>\n <path d=\"M150 274L137 318L150 333L163 318Z\" fill=\"#8f4c88\"/>\n <path d=\"M150 287L143 300L150 313L157 300Z\" fill=\"#f4c0dc\"/>\n <path d=\"M94 331Q150 349 206 331L217 430H83Z\" fill=\"#1e1828\" stroke=\"#765586\" stroke-width=\"3\"/>\n <path d=\"M96 357H204M91 388H209\" stroke=\"#b78cc8\" stroke-width=\"2\" opacity=\".8\"/>\n <circle cx=\"150\" cy=\"374\" r=\"5\" fill=\"#e9c5e1\"/><circle cx=\"150\" cy=\"403\" r=\"5\" fill=\"#e9c5e1\"/>\n <path d=\"M76 302L59 346M224 302L241 346\" stroke=\"#d2a8d7\" stroke-width=\"5\"/>\n <path d=\"M108 244L150 269L192 244\" fill=\"none\" stroke=\"#f6e8f4\" stroke-width=\"5\"/>\n</g>\n<g class=\"arms\">\n <g class=\"arm-left\"><path d=\"M85 269Q57 284 47 328L27 343Q18 354 27 367Q41 380 55 363L89 346Q113 306 113 281Z\" fill=\"#40304e\" stroke=\"#bd95d0\" stroke-width=\"4\"/><path d=\"M28 348Q11 355 17 371Q25 388 45 379L58 364Q49 350 28 348Z\" fill=\"url(#skinA)\" stroke=\"#a8759c\" stroke-width=\"2\"/></g>\n <g class=\"arm-right\"><path d=\"M215 269Q243 284 253 328L273 343Q282 354 273 367Q259 380 245 363L211 346Q187 306 187 281Z\" fill=\"#40304e\" stroke=\"#bd95d0\" stroke-width=\"4\"/><path d=\"M272 348Q289 355 283 371Q275 388 255 379L242 364Q251 350 272 348Z\" fill=\"url(#skinA)\" stroke=\"#a8759c\" stroke-width=\"2\"/></g>\n</g>\n<g class=\"head\">\n <ellipse cx=\"150\" cy=\"157\" rx=\"73\" ry=\"87\" fill=\"url(#skinA)\" stroke=\"#9e719d\" stroke-width=\"3\"/>\n <path d=\"M78 132Q70 58 138 43Q208 27 226 94Q205 74 188 77Q153 83 139 63Q127 92 78 132Z\" fill=\"url(#hairA)\" stroke=\"#c9a1df\" stroke-width=\"3\"/>\n <path d=\"M86 112Q100 69 135 64Q119 105 119 141L94 185Q74 160 86 112Z\" fill=\"#76508d\"/>\n <path d=\"M214 111Q203 76 170 61Q191 101 184 142L205 184Q228 155 214 111Z\" fill=\"#4a315f\"/>\n <path d=\"M120 144Q133 134 144 144\" fill=\"none\" stroke=\"#6b456c\" stroke-width=\"4\" stroke-linecap=\"round\"/>\n <path d=\"M164 144Q177 134 190 144\" fill=\"none\" stroke=\"#6b456c\" stroke-width=\"4\" stroke-linecap=\"round\"/>\n <g class=\"eyes\">\n  <ellipse cx=\"128\" cy=\"161\" rx=\"15\" ry=\"20\" fill=\"#fff5f5\"/><ellipse cx=\"177\" cy=\"161\" rx=\"15\" ry=\"20\" fill=\"#fff5f5\"/>\n  <ellipse cx=\"130\" cy=\"163\" rx=\"8\" ry=\"13\" fill=\"#45bdb6\"/><ellipse cx=\"179\" cy=\"163\" rx=\"8\" ry=\"13\" fill=\"#df75ba\"/>\n  <circle cx=\"132\" cy=\"163\" r=\"4\" fill=\"#21162b\"/><circle cx=\"181\" cy=\"163\" r=\"4\" fill=\"#21162b\"/>\n  <circle cx=\"134\" cy=\"157\" r=\"3\" fill=\"#fff\"/><circle cx=\"183\" cy=\"157\" r=\"3\" fill=\"#fff\"/>\n  <path class=\"lid\" d=\"M111 161Q128 137 145 161Q128 181 111 161ZM160 161Q177 137 194 161Q177 181 160 161Z\" fill=\"#c68eae\"/>\n </g>\n <path d=\"M149 170L145 181L152 182\" fill=\"none\" stroke=\"#bd819d\" stroke-width=\"2\" stroke-linecap=\"round\"/>\n <g class=\"mouth\">\n  <path class=\"mouth-closed\" d=\"M135 197Q150 207 165 197\" fill=\"none\" stroke=\"#8f4e74\" stroke-width=\"3\" stroke-linecap=\"round\"/>\n  <ellipse class=\"mouth-open\" cx=\"150\" cy=\"199\" rx=\"8\" ry=\"10\" fill=\"#71334f\"/>\n  <path class=\"mouth-smile\" d=\"M132 194Q150 214 169 194\" fill=\"none\" stroke=\"#8f4e74\" stroke-width=\"4\" stroke-linecap=\"round\"/>\n </g>\n <path d=\"M83 183Q65 174 70 154Q74 139 89 144\" fill=\"none\" stroke=\"#91618c\" stroke-width=\"8\"/>\n <path d=\"M215 183Q235 172 230 151Q226 138 212 144\" fill=\"none\" stroke=\"#91618c\" stroke-width=\"8\"/>\n <path d=\"M89 212Q101 245 130 249Q165 260 195 225L212 171Q219 109 197 79Q200 127 182 139Q161 149 155 112Q143 150 113 144Q98 139 95 120Q79 170 89 212Z\" fill=\"url(#hairA)\" stroke=\"#cda7df\" stroke-width=\"3\"/>\n <path d=\"M144 57Q133 93 147 130Q157 102 172 79\" fill=\"none\" stroke=\"#e1c4ef\" stroke-width=\"6\" stroke-linecap=\"round\"/>\n <path d=\"M184 84L197 67L204 90Z\" fill=\"#d9bce9\"/><circle cx=\"196\" cy=\"83\" r=\"4\" fill=\"#f4d8ff\"/>\n <path d=\"M109 225Q126 242 150 241Q175 243 192 221\" fill=\"none\" stroke=\"#a26f9d\" stroke-width=\"3\"/>\n</g>\n<g class=\"sparkles\" fill=\"#f7c7ec\"><path d=\"M44 111L48 122L59 126L48 130L44 141L40 130L29 126L40 122Z\"/><path d=\"M248 188L251 196L259 199L251 202L248 210L245 202L237 199L245 196Z\"/></g>\n</svg>";
 document.querySelectorAll('.avatar-mount').forEach(el=>el.innerHTML=avatarMarkup);
@@ -138,9 +151,10 @@ const objects=[
 {id:"door",x:18.35,z:6.5,type:"door",label:"Запечатанная дверь",taken:false},
 {id:"painting",x:21.5,z:5.5,type:"painting",label:"Картина в потайной комнате",taken:false,enabled:false},
 {id:"memory",x:22.0,z:7.0,type:"memory",label:"Осколок памяти",taken:false,enabled:false},
-{id:"soul",x:21.5,z:6.2,type:"soul",label:"Застрявший огонёк",taken:false,enabled:false}
+{id:"soul",x:21.0,z:7.0,type:"soul",label:"Застрявший огонёк",taken:false,enabled:false},
+{id:"altar",x:22.0,z:6.0,type:"altar",label:"Алтарь рун",taken:false,enabled:false}
 ];
-let held={forward:0,back:0,left:0,right:0,sprint:0},keys={},inventory=new Set(),dialogue=[],dialogueIndex=0,dialogueCallback=null,toastTimer=0,frameTime=0,secretUnlocked=false,walking=0,lastFootstep=0,audioOn=false,audioContext=null,endingUnlocked=false;
+let held={forward:0,back:0,left:0,right:0,sprint:0},keys={},inventory=new Set(),dialogue=[],dialogueIndex=0,dialogueCallback=null,toastTimer=0,frameTime=0,secretUnlocked=false,walking=0,lastFootstep=0,audioOn=false,audioContext=null,endingUnlocked=false,altarSolved=false,puzzleSequence=[],puzzleInput=[],puzzleMode="off";
 
 function wallAt(x,z){const ix=Math.floor(x),iz=Math.floor(z);return iz<0||iz>=MAP.length||ix<0||ix>=MAP[0].length||MAP[iz][ix]!=="0"}
 function obstacleAt(x,z){const boxes=[{x:6.5,z:4.15,w:5.6,d:1.0},{x:12.5,z:5.5,w:1.3,d:1.3},{x:3.5,z:10.5,w:.8,d:.8}];return boxes.some(b=>Math.abs(x-b.x)<b.w/2+.18&&Math.abs(z-b.z)<b.d/2+.18)||(!secretUnlocked&&Math.abs(x-18.35)<.55&&Math.abs(z-6.5)<.65)}
@@ -231,6 +245,7 @@ function buildScene(){
    const p=get("painting");if(p&&!p.taken){box(p.x,1.65,p.z,.12,1.35,.95,"#69435f","#d198bc");box(p.x-.08,1.65,p.z,.06,1.1,.72,"#c18da9","#f3c7df");}
    const mm=get("memory");if(mm&&!mm.taken){box(mm.x,.28,mm.z,.4,.12,.4,"#533b65","#a778cf");octa(mm.x,.53,mm.z,.2,"#bca2ff")}
    const so=get("soul");if(so&&!so.taken){octa(so.x,.75,so.z,.28,"#83dfdb");}
+   const altar=get("altar");if(altar&&!altar.taken){box(altar.x,.34,altar.z,1.05,.28,.84,"#50385f","#c69ce0");octa(altar.x,.72,altar.z,.32,"#bca1ff");for(let k=0;k<3;k++)octa(altar.x-.32+k*.32,.5,altar.z-.44,.10,["#ff83cc","#7fd8d0","#c1a4ff"][k]);}
  }
  if(gl&&buffer){gl.bindBuffer(gl.ARRAY_BUFFER,buffer);vertexCount=vertices.length/6}
 }
@@ -296,6 +311,7 @@ function interact(){
  if(o.id==="painting"){o.taken=true;buildScene();showSpeech(["На картине изображена хозяйка бара много лет назад.","«Эта картина… Я думала, её давно сняли со стены.»"],null,"surprised");saveGame();updateJournal();return}
  if(o.id==="memory"){o.taken=true;buildScene();playTone(990,.18,.04);showSpeech(["Осколок памяти вспыхивает мягким голубым светом.","«Теперь я вспомнила. Спасибо, что помог мне.»"],()=>{endingUnlocked=true;$("objective").textContent="Вернись к хозяйке бара";saveGame()}, "happy");saveGame();updateJournal();return}
  if(o.id==="soul"){o.taken=true;buildScene();playTone(720,.22,.035);showSpeech(["Крошечный огонёк взлетает над ладонью и исчезает в воздухе.","«Он был здесь так долго… Хорошо, что ты его освободил.»"],null,"happy");saveGame();updateJournal();return}
+ if(o.id==="altar"){startPuzzle();return}
 }
 function bindHold(id,key){const b=$(id);b.addEventListener("pointerdown",e=>{e.preventDefault();held[key]=1;b.setPointerCapture(e.pointerId)});["pointerup","pointercancel","lostpointercapture"].forEach(ev=>b.addEventListener(ev,()=>held[key]=0))}
 bindHold("up","forward");bindHold("down","back");bindHold("left","left");bindHold("right","right");bindHold("sprint","sprint");
@@ -318,7 +334,7 @@ function openSecretRoom(){
  for(let z=4;z<=8;z++){MAP[z][20]="1";MAP[z][21]=(z===4||z===8)?"1":"0";MAP[z][22]=(z===4||z===8)?"1":"0";}
  for(let x=18;x<=20;x++)MAP[6][x]="0";
  const door=objects.find(o=>o.id==="door");if(door)door.taken=true;
- ["painting","memory","soul"].forEach(id=>{const o=objects.find(x=>x.id===id);if(o)o.enabled=true});
+ ["painting","memory","soul","altar"].forEach(id=>{const o=objects.find(x=>x.id===id);if(o)o.enabled=true});
  buildScene();drawMini();saveGame();$("objective").textContent="Исследуй потайную комнату";toast("Открыта потайная комната!");
 }
 function updateJournal(){
@@ -328,12 +344,13 @@ function updateJournal(){
   [secretUnlocked,"Открыть потайную комнату"],
   [objects.find(o=>o.id==="painting").taken,"Осмотреть старую картину"],
   [objects.find(o=>o.id==="memory").taken,"Забрать осколок памяти"],
-  [objects.find(o=>o.id==="soul").taken,"Освободить светляка"]
+  [objects.find(o=>o.id==="soul").taken,"Освободить светляка"],
+  [altarSolved,"Повторить последовательность рун"]
  ];
  $("journalText").innerHTML="<p><b>Главная история</b><br>Старый бар хранит печать, которая скрывает ещё одну комнату. Хозяйка просит разобраться, что произошло здесь много лет назад.</p><p><b>Задачи</b></p>"+tasks.map(([done,label])=>"<p>"+(done?"<span style='color:#9fe6d0'>✓</span>":"<span style='color:#ffb1d9'>◇</span>")+" "+label+"</p>").join("")+"<p class='small'>Собрано реликвий: "+inventory.size+"/3 · Сохранение: "+(localStorage.getItem(SAVE_KEY)?"есть":"ещё не создано")+"</p>";
 }
 function saveGame(){
- try{localStorage.setItem(SAVE_KEY,JSON.stringify({player:{x:player.x,z:player.z,yaw:player.yaw},inventory:[...inventory],taken:objects.filter(o=>o.taken).map(o=>o.id),enabled:objects.filter(o=>o.enabled!==false).map(o=>o.id),secretUnlocked,endingUnlocked}));return true}catch(e){return false}
+ try{localStorage.setItem(SAVE_KEY,JSON.stringify({player:{x:player.x,z:player.z,yaw:player.yaw},inventory:[...inventory],taken:objects.filter(o=>o.taken).map(o=>o.id),enabled:objects.filter(o=>o.enabled!==false).map(o=>o.id),secretUnlocked,endingUnlocked,altarSolved}));return true}catch(e){return false}
 }
 function loadGame(){
  try{
@@ -342,7 +359,7 @@ function loadGame(){
   inventory=new Set(data.inventory||[]);
   (data.taken||[]).forEach(id=>{const o=objects.find(x=>x.id===id);if(o)o.taken=true});
   (data.enabled||[]).forEach(id=>{const o=objects.find(x=>x.id===id);if(o)o.enabled=true});
-  secretUnlocked=!!data.secretUnlocked;endingUnlocked=!!data.endingUnlocked;
+  secretUnlocked=!!data.secretUnlocked;endingUnlocked=!!data.endingUnlocked;altarSolved=!!data.altarSolved;
   if(secretUnlocked){for(let z=4;z<=8;z++){MAP[z][20]="1";MAP[z][21]=(z===4||z===8)?"1":"0";MAP[z][22]=(z===4||z===8)?"1":"0";}for(let x=18;x<=20;x++)MAP[6][x]="0";}
   $("count").textContent=inventory.size+" / 3";buildScene();drawMini();updateJournal();return true;
  }catch(e){return false}
@@ -351,6 +368,40 @@ function playTone(freq=440,duration=.08,volume=.025){
  if(!audioOn)return;
  try{audioContext=audioContext||new (window.AudioContext||window.webkitAudioContext)();if(audioContext.state==="suspended")audioContext.resume();const osc=audioContext.createOscillator(),gain=audioContext.createGain();osc.type="sine";osc.frequency.value=freq;gain.gain.setValueAtTime(volume,audioContext.currentTime);gain.gain.exponentialRampToValueAtTime(.0001,audioContext.currentTime+duration);osc.connect(gain);gain.connect(audioContext.destination);osc.start();osc.stop(audioContext.currentTime+duration)}catch(e){}
 }
+
+function closePuzzle(){puzzleMode="off";$("puzzle").classList.remove("open")}
+function startPuzzle(){
+ if(altarSolved){toast("Алтарь уже открыл своё воспоминание.");return}
+ puzzleSequence=[2,0,1,2];puzzleInput=[];puzzleMode="show";
+ $("puzzle").classList.add("open");$("puzzlePrompt").textContent="Запомни порядок вспышек.";
+ const buttons=[...$("puzzleChoices").querySelectorAll("button")];buttons.forEach(b=>b.disabled=true);
+ let i=0;
+ const flashNext=()=>{
+  if(puzzleMode!=="show")return;
+  if(i>=puzzleSequence.length){puzzleMode="input";$("puzzlePrompt").textContent="Теперь повтори последовательность.";buttons.forEach(b=>b.disabled=false);return}
+  const index=puzzleSequence[i],symbol=$("sym"+index);symbol.classList.add("flash");playTone([392,494,587][index],.22,.035);
+  setTimeout(()=>symbol.classList.remove("flash"),420);i++;setTimeout(flashNext,680);
+ };
+ flashNext();
+}
+function chooseRune(value){
+ if(puzzleMode!=="input")return;
+ const index=puzzleInput.length;puzzleInput.push(value);
+ if(value!==puzzleSequence[index]){
+  puzzleMode="wrong";$("puzzlePrompt").textContent="Руны погасли. Попробуй ещё раз.";
+  [...$("puzzleChoices").querySelectorAll("button")].forEach(b=>b.disabled=true);playTone(145,.22,.04);
+  setTimeout(()=>{if($("puzzle").classList.contains("open"))startPuzzle()},1000);return;
+ }
+ $("sym"+value).classList.add("flash");playTone([392,494,587][value],.14,.03);
+ if(puzzleInput.length===puzzleSequence.length){
+  altarSolved=true;endingUnlocked=true;const altar=objects.find(o=>o.id==="altar");if(altar)altar.taken=true;
+  closePuzzle();buildScene();saveGame();updateJournal();
+  showSpeech(["Четыре руны вспыхивают одна за другой. Алтарь открывает запечатанный фрагмент истории.","«Ты смог услышать то, что бар пытался забыть. Теперь я помню.»"],()=>{toast("ПЕЧАТЬ ПАМЯТИ ВОССТАНОВЛЕНА");$("objective").textContent="Вернись к Ноксе и поговори с ней."},"happy");
+ }else $("puzzlePrompt").textContent="Верно. Осталось символов: "+(puzzleSequence.length-puzzleInput.length);
+}
+$("puzzleChoices").querySelectorAll("button").forEach(b=>b.onclick=()=>chooseRune(Number(b.dataset.rune)));
+$("puzzleClose").onclick=closePuzzle;
+
 function openJournal(){$("journal").classList.add("open");updateJournal()}
 $("journalBtn").onclick=openJournal;
 $("closeJournal").onclick=()=>$("journal").classList.remove("open");
