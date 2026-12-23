@@ -36,6 +36,8 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
     private CharacterSpriteAtlas characterAtlas;
     private CharacterSpriteAtlas.Frame currentCharacterFrame;
     private LayeredCharacterRig layeredRig;
+    private AnimatedGifTexture animatedGif;
+    private CharacterAnimator.Clip gifClip;
     private java.util.List<LayeredCharacterRig.LayerFrame> currentLayerFrames;
     private long lastFrame;
 
@@ -94,6 +96,7 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         loadPortrait();
         loadCharacterAtlas();
         loadLayeredCharacterRig();
+        animatedGif = new AnimatedGifTexture(context);
     }
 
     @Override public void onSurfaceChanged(javax.microedition.khronos.opengles.GL10 gl, int w, int h) {
@@ -114,6 +117,14 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         currentLayerFrames = layeredRig == null ? null
                 : layeredRig.advance(world.getAnimator().getClip(),
                         world.getAnimator().getExpression().name(), dt);
+        if (animatedGif != null) {
+            CharacterAnimator.Clip clip = world.getAnimator().getClip();
+            if (clip != gifClip) {
+                gifClip = clip;
+                animatedGif.play(clip.name());
+            }
+            animatedGif.update();
+        }
 
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT | GLES20.GL_DEPTH_BUFFER_BIT);
         float yaw = world.getYaw();
@@ -224,15 +235,15 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         }
         int characterTexture = activeCharacterTexture();
         CharacterSpriteAtlas.Frame frame = currentCharacterFrame;
-        if (characterTexture == 0 || (frame == null && portrait == null)) return;
+        if (characterTexture == 0 || (frame == null && portrait == null && animatedGif == null)) return;
 
         float time = (float)(System.nanoTime() * 1.0e-9);
         float bob = (float)Math.sin(time * 2.0f) * .025f + pose.offsetY * .20f;
         float scale = Math.max(.94f, Math.min(1.06f, pose.scale));
         float spriteHeight = 3.72f * scale;
-        float aspect = frame == null
-                ? (float)portrait.getWidth() / Math.max(1, portrait.getHeight())
-                : (float)frame.width / Math.max(1, frame.height);
+        float aspect = frame != null ? (float)frame.width / Math.max(1, frame.height)
+                : (animatedGif != null && animatedGif.isReady() ? animatedGif.getAspect()
+                : (portrait == null ? .68f : (float)portrait.getWidth() / Math.max(1, portrait.getHeight())));
         float spriteWidth = spriteHeight * aspect;
         float u0 = frame == null ? 0f : frame.u0;
         float u1 = frame == null ? 1f : frame.u1;
@@ -438,16 +449,16 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
     private void drawPortrait(CharacterAnimator.Pose pose) {
         int characterTexture = activeCharacterTexture();
         CharacterSpriteAtlas.Frame frame = currentCharacterFrame;
-        if (characterTexture == 0 || (frame == null && portrait == null)) return;
+        if (characterTexture == 0 || (frame == null && portrait == null && animatedGif == null)) return;
 
         GLES20.glDisable(GLES20.GL_DEPTH_TEST);
         GLES20.glEnable(GLES20.GL_BLEND);
         GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
         GLES20.glUseProgram(spriteProgram);
 
-        float aspect = frame == null
-                ? (portrait == null ? .68f : (float)portrait.getWidth() / Math.max(1, portrait.getHeight()))
-                : (float)frame.width / Math.max(1, frame.height);
+        float aspect = frame != null ? (float)frame.width / Math.max(1, frame.height)
+                : (animatedGif != null && animatedGif.isReady() ? animatedGif.getAspect()
+                : (portrait == null ? .68f : (float)portrait.getWidth() / Math.max(1, portrait.getHeight())));
         float u0 = frame == null ? 0f : frame.u0;
         float u1 = frame == null ? 1f : frame.u1;
         float vTop = frame == null ? 0f : frame.vTop;
@@ -543,6 +554,9 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
     }
 
     private int activeCharacterTexture() {
+        if (animatedGif != null && animatedGif.isReady() && animatedGif.getTextureId() != 0) {
+            return animatedGif.getTextureId();
+        }
         if (layeredRig != null && currentLayerFrames != null && !currentLayerFrames.isEmpty()
                 && layeredRig.getTextureId() != 0) {
             return layeredRig.getTextureId();
