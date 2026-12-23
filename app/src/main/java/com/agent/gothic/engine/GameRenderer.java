@@ -3,6 +3,11 @@ package com.agent.gothic.engine;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
 import android.opengl.GLES20;
 import android.opengl.GLSurfaceView;
 import android.opengl.GLUtils;
@@ -17,10 +22,11 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
     private final GameWorld world;
     private final GameInput input;
     private int width = 1, height = 1;
-    private int colorProgram, spriteProgram, portraitTexture;
+    private int colorProgram, spriteProgram, worldSpriteProgram, portraitTexture;
     private int aPos, aNormal, uMvp, uColor;
     private int sPos, sUv, sSampler, sAlpha;
-    private FloatBuffer cubeBuffer, spriteBuffer;
+    private int wsPos, wsUv, wsMvp, wsSampler, wsAlpha;
+    private FloatBuffer cubeBuffer, spriteBuffer, worldSpriteBuffer;
     private final float[] projection = new float[16];
     private final float[] view = new float[16];
     private final float[] viewProjection = new float[16];
@@ -44,6 +50,12 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
     private static final String SPRITE_FRAGMENT =
             "precision mediump float; uniform sampler2D uTexture; uniform float uAlpha; varying vec2 vUv;" +
             "void main(){ vec4 c=texture2D(uTexture,vUv); gl_FragColor=vec4(c.rgb,c.a*uAlpha); }";
+    private static final String WORLD_SPRITE_VERTEX =
+            "attribute vec3 aPosition; attribute vec2 aUv; uniform mat4 uMvp; varying vec2 vUv;" +
+            "void main(){ vUv=aUv; gl_Position=uMvp*vec4(aPosition,1.0); }";
+    private static final String WORLD_SPRITE_FRAGMENT =
+            "precision mediump float; uniform sampler2D uTexture; uniform float uAlpha; varying vec2 vUv;" +
+            "void main(){ vec4 c=texture2D(uTexture,vUv); if(c.a<0.015) discard; gl_FragColor=vec4(c.rgb,c.a*uAlpha); }";
 
     public GameRenderer(Context context, GameWorld world, GameInput input) {
         this.context = context.getApplicationContext();
@@ -51,6 +63,7 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         this.input = input;
         cubeBuffer = makeCube();
         spriteBuffer = ByteBuffer.allocateDirect(4 * 4 * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
+        worldSpriteBuffer = ByteBuffer.allocateDirect(4 * 5 * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
     }
 
     @Override public void onSurfaceCreated(javax.microedition.khronos.opengles.GL10 gl,
@@ -60,6 +73,12 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         GLES20.glDepthFunc(GLES20.GL_LEQUAL);
         colorProgram = buildProgram(VERTEX, FRAGMENT);
         spriteProgram = buildProgram(SPRITE_VERTEX, SPRITE_FRAGMENT);
+        worldSpriteProgram = buildProgram(WORLD_SPRITE_VERTEX, WORLD_SPRITE_FRAGMENT);
+        wsPos = GLES20.glGetAttribLocation(worldSpriteProgram, "aPosition");
+        wsUv = GLES20.glGetAttribLocation(worldSpriteProgram, "aUv");
+        wsMvp = GLES20.glGetUniformLocation(worldSpriteProgram, "uMvp");
+        wsSampler = GLES20.glGetUniformLocation(worldSpriteProgram, "uTexture");
+        wsAlpha = GLES20.glGetUniformLocation(worldSpriteProgram, "uAlpha");
         aPos = GLES20.glGetAttribLocation(colorProgram, "aPosition");
         aNormal = GLES20.glGetAttribLocation(colorProgram, "aNormal");
         uMvp = GLES20.glGetUniformLocation(colorProgram, "uMvp");
@@ -97,7 +116,7 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         GLES20.glEnable(GLES20.GL_DEPTH_TEST);
         drawRoom();
         drawProps();
-        if (!world.isMenu()) drawFammCharacter(pose);
+        if (!world.isMenu() && portraitTexture != 0) drawWorldFamm(pose);
         if (portraitTexture != 0 && (world.isMenu() || world.hasDialogue())) drawPortrait(pose);
     }
 
@@ -167,82 +186,61 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
     }
 
     /**
-     * Full-height stylized 3D Famm NPC. Built from the engine's own low-poly
-     * primitives so she is visible behind the counter even without a sprite sheet.
-     * The supplied portrait remains the dialogue/menu close-up.
+     * Draw the supplied Famm artwork as a world-space billboard behind the counter.
+     * The counter is rendered first and writes depth, so its top naturally occludes
+     * the lower part of the sprite, making her appear to stand behind the bar.
      */
-    private void drawFammCharacter(CharacterAnimator.Pose pose) {
-        float t = (float)(System.nanoTime() * 1.0e-9);
-        float bob = (float)Math.sin(t * 2.0f) * .025f + pose.offsetY * .25f;
-        float sway = (float)Math.sin(t * 1.35f) * 3.2f + pose.rotation * .18f + pose.hairSway;
-        float armLift = pose.armLift;
-        float armSwing = pose.armSwing;
-        float x = 7.0f;
-        float z = 2.55f;
+    private void drawWorldFamm(CharacterAnimator.Pose pose) {
+        if (portraitTexture == 0 || portrait == null) return;
 
-        // Small raised dais keeps the complete silhouette above the bar top.
-        drawBox(x, 1.39f, z, 1.55f, .16f, 1.0f, .25f, .10f, .29f);
-        drawBox(x, 1.49f, z, 1.32f, .045f, .82f, .72f, .31f, .57f);
+        float time = (float)(System.nanoTime() * 1.0e-9);
+        float bob = (float)Math.sin(time * 2.0f) * .025f + pose.offsetY * .20f;
+        float scale = Math.max(.94f, Math.min(1.06f, pose.scale));
+        float spriteHeight = 3.72f * scale;
+        float aspect = (float)portrait.getWidth() / Math.max(1, portrait.getHeight());
+        float spriteWidth = spriteHeight * aspect;
+        float centerX = 7.0f + pose.offsetX * 5.0f;
+        float bottomY = .18f + bob;
+        float topY = bottomY + spriteHeight;
+        float z = 2.70f;
 
-        // Boots, stockings and flared dark skirt.
-        drawRotatedBox(x - .22f, 1.78f + bob, z, .24f, .48f, .27f, -2f, .12f, .07f, .16f, .16f);
-        drawRotatedBox(x + .22f, 1.78f + bob, z, .24f, .48f, .27f, 2f, .12f, .07f, .16f, .16f);
-        drawBox(x - .22f, 1.55f + bob, z + .06f, .31f, .13f, .39f, .075f, .045f, .10f);
-        drawBox(x + .22f, 1.55f + bob, z + .06f, .31f, .13f, .39f, .075f, .045f, .10f);
-        drawBox(x, 2.10f + bob, z, .92f, .50f, .55f, .12f, .065f, .16f);
-        drawBox(x, 2.35f + bob, z + .02f, .74f, .12f, .53f, .19f, .11f, .22f);
+        float left = centerX - spriteWidth * .5f;
+        float right = centerX + spriteWidth * .5f;
+        float[] vertices = {
+                left,  bottomY, z, 0f, 1f,
+                right, bottomY, z, 1f, 1f,
+                left,  topY,    z, 0f, 0f,
+                right, topY,    z, 1f, 0f
+        };
+        worldSpriteBuffer.clear();
+        worldSpriteBuffer.put(vertices).position(0);
 
-        // Blouse, puff sleeves, gloves and the signature dark collar.
-        drawBox(x, 2.67f + bob, z, .72f, .66f, .43f, .76f, .59f, .69f);
-        drawBox(x, 2.62f + bob, z + .23f, .42f, .48f, .045f, .89f, .77f, .84f);
-        drawRotatedBox(x - .49f, 2.72f + bob + armLift * .006f, z, .26f, .54f, .34f,
-                -17f + sway - armLift + armSwing, .22f, .10f, .23f, .20f);
-        drawRotatedBox(x + .49f, 2.72f + bob + armLift * .006f, z, .26f, .54f, .34f,
-                17f - sway - armLift - armSwing, .22f, .10f, .23f, .20f);
-        drawRotatedBox(x - .63f, 2.48f + bob + armLift * .012f, z + .12f,
-                .23f, .17f, .26f, -armLift * .35f, .87f, .82f, .91f);
-        drawRotatedBox(x + .63f, 2.48f + bob + armLift * .012f, z + .12f,
-                .23f, .17f, .26f, armLift * .35f, .87f, .82f, .91f);
-        drawBox(x, 3.03f + bob, z + .06f, .58f, .16f, .48f, .09f, .055f, .13f);
-        drawBox(x, 2.98f + bob, z + .30f, .19f, .25f, .035f, .76f, .63f, .79f);
-        drawRotatedBox(x, 2.88f + bob, z + .34f, .28f, .12f, .04f, 0f, .95f, .80f, .91f, .20f);
+        Matrix.setIdentityM(model, 0);
+        Matrix.multiplyMM(mvp, 0, viewProjection, 0, model, 0);
 
-        // Neck and face, turned toward the player.
-        drawBox(x, 3.17f + bob, z, .22f, .22f, .22f, .94f, .65f, .74f);
-        drawBox(x, 3.48f + bob, z, .66f, .69f, .49f, .96f, .68f, .77f);
-        // Long pink side locks and layered fringe.
-        drawBox(x - .37f, 3.20f + bob, z - .015f, .19f, .80f, .48f, .76f, .25f, .48f);
-        drawBox(x + .37f, 3.20f + bob, z - .015f, .19f, .80f, .48f, .76f, .25f, .48f);
-        drawBox(x, 3.79f + bob, z - .015f, .73f, .22f, .51f, .78f, .28f, .51f);
-        drawRotatedBox(x - .24f, 3.37f + bob, z + .255f, .13f, .43f, .035f,
-                -18f + pose.hairSway, .91f, .44f, .68f);
-        drawRotatedBox(x + .23f, 3.36f + bob, z + .255f, .13f, .42f, .035f,
-                15f - pose.hairSway, .91f, .44f, .68f);
-        drawRotatedBox(x - .19f, 3.66f + bob, z + .245f, .22f, .28f, .045f, -12f, .83f, .35f, .57f, .18f);
-        drawRotatedBox(x + .10f, 3.67f + bob, z + .245f, .22f, .30f, .045f, 9f, .83f, .35f, .57f, .18f);
+        GLES20.glUseProgram(worldSpriteProgram);
+        GLES20.glEnable(GLES20.GL_DEPTH_TEST);
+        GLES20.glEnable(GLES20.GL_BLEND);
+        GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
+        GLES20.glDepthMask(false);
 
-        // Horns and ears.
-        drawRotatedBox(x - .39f, 3.83f + bob, z, .16f, .43f, .17f, -27f, .55f, .48f, .61f, .18f);
-        drawRotatedBox(x - .49f, 4.00f + bob, z, .13f, .23f, .14f, -45f, .68f, .61f, .72f, .18f);
-        drawRotatedBox(x + .39f, 3.83f + bob, z, .16f, .43f, .17f, 27f, .55f, .48f, .61f, .18f);
-        drawRotatedBox(x + .49f, 4.00f + bob, z, .13f, .23f, .14f, 45f, .68f, .61f, .72f, .18f);
+        GLES20.glUniformMatrix4fv(wsMvp, 1, false, mvp, 0);
+        GLES20.glUniform1i(wsSampler, 0);
+        GLES20.glUniform1f(wsAlpha, pose.alpha);
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, portraitTexture);
 
-        // High-contrast eyes and tiny mouth make the face readable at game distance.
-        drawBox(x - .16f, 3.48f + bob, z + .253f, .095f, .10f, .035f, .10f, .045f, .13f);
-        drawBox(x + .16f, 3.48f + bob, z + .253f, .095f, .10f, .035f, .95f, .42f, .70f);
-        drawBox(x - .16f, 3.48f + bob, z + .277f, .025f, .065f, .018f, .95f, .88f, .98f);
-        drawBox(x + .16f, 3.48f + bob, z + .277f, .025f, .065f, .018f, .15f, .05f, .18f);
-        drawBox(x, 3.29f + bob, z + .26f, .12f, .025f, .025f, .25f, .07f, .18f);
-        drawBox(x, 3.10f + bob, z + .255f, .18f, .10f, .035f, .08f, .035f, .10f);
-        // Bell, stitched cuffs, skirt highlights and a gently moving curled tail.
-        drawBox(x, 2.91f + bob, z + .38f, .12f, .12f, .09f, .78f, .68f, .84f);
-        drawBox(x - .64f, 2.40f + bob + armLift * .012f, z + .14f, .28f, .06f, .30f, .63f, .38f, .68f);
-        drawBox(x + .64f, 2.40f + bob + armLift * .012f, z + .14f, .28f, .06f, .30f, .63f, .38f, .68f);
-        drawBox(x - .24f, 2.18f + bob, z + .286f, .05f, .35f, .025f, .66f, .39f, .62f);
-        drawBox(x + .24f, 2.18f + bob, z + .286f, .05f, .35f, .025f, .66f, .39f, .62f);
-        drawRotatedBox(x + .55f, 1.91f + bob, z - .24f, .34f, .12f, .12f, -18f + sway * .3f, .13f, .075f, .16f);
-        drawRotatedBox(x + .78f, 2.03f + bob, z - .24f, .31f, .12f, .12f, 24f + sway * .3f, .13f, .075f, .16f);
-        drawRotatedBox(x + .92f, 2.23f + bob, z - .24f, .25f, .12f, .12f, 61f + sway * .3f, .13f, .075f, .16f);
+        worldSpriteBuffer.position(0);
+        GLES20.glEnableVertexAttribArray(wsPos);
+        GLES20.glVertexAttribPointer(wsPos, 3, GLES20.GL_FLOAT, false, 20, worldSpriteBuffer);
+        worldSpriteBuffer.position(3);
+        GLES20.glEnableVertexAttribArray(wsUv);
+        GLES20.glVertexAttribPointer(wsUv, 2, GLES20.GL_FLOAT, false, 20, worldSpriteBuffer);
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
+
+        GLES20.glDepthMask(true);
+        GLES20.glDisable(GLES20.GL_BLEND);
+        GLES20.glUseProgram(colorProgram);
     }
 
     // RGBA-compatible overload used by the low-poly offline fallback.
@@ -371,6 +369,44 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         GLES20.glEnable(GLES20.GL_DEPTH_TEST);
     }
 
+    private Bitmap makePortraitCutout(Bitmap source) {
+        int w = source.getWidth();
+        int h = source.getHeight();
+        Bitmap output = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas imageCanvas = new Canvas(output);
+        imageCanvas.drawBitmap(source, 0f, 0f, null);
+
+        Bitmap mask = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas maskCanvas = new Canvas(mask);
+        Paint white = new Paint(Paint.ANTI_ALIAS_FLAG);
+        white.setColor(0xFFFFFFFF);
+        Path silhouette = new Path();
+        float[][] points = {
+                {.0367f,.195f},{.061f,.138f},{.124f,.084f},{.202f,.044f},
+                {.292f,.025f},{.392f,.023f},{.480f,.010f},{.586f,.018f},
+                {.684f,.035f},{.776f,.069f},{.861f,.114f},{.949f,.182f},
+                {.984f,.264f},{.963f,.333f},{.929f,.400f},{.955f,.460f},
+                {.931f,.525f},{.918f,.591f},{.931f,.686f},{.918f,.786f},
+                {.900f,.881f},{.898f,.999f},{.094f,.999f},{.088f,.921f},
+                {.065f,.840f},{.053f,.752f},{.029f,.667f},{.008f,.585f},
+                {.016f,.503f},{.039f,.430f},{.012f,.356f},{.016f,.277f}
+        };
+        silhouette.moveTo(points[0][0] * w, points[0][1] * h);
+        for (int i = 1; i < points.length; i++) {
+            silhouette.lineTo(points[i][0] * w, points[i][1] * h);
+        }
+        silhouette.close();
+        maskCanvas.drawPath(silhouette, white);
+
+        Paint dstIn = new Paint(Paint.ANTI_ALIAS_FLAG);
+        dstIn.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
+        imageCanvas.drawBitmap(mask, 0f, 0f, dstIn);
+        dstIn.setXfermode(null);
+        mask.recycle();
+        if (source != output) source.recycle();
+        return output;
+    }
+
     private void loadPortrait() {
         try {
             InputStream stream = context.getAssets().open("famm_portrait.webp");
@@ -378,6 +414,7 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
             options.inScaled = false;
             portrait = BitmapFactory.decodeStream(stream, null, options);
             stream.close();
+            if (portrait != null) portrait = makePortraitCutout(portrait);
             if (portrait != null) {
                 int[] texture = new int[1];
                 GLES20.glGenTextures(1, texture, 0);
