@@ -7,6 +7,11 @@
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#09050e;color:#ffe8f6;font-family:Georgia,serif;touch-action:none}
 #view{position:absolute;inset:0;width:100%;height:100%;display:block}
 #vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 36%,#05020b99 100%),linear-gradient(180deg,#10081733,transparent 35%,#08040b66)}
+#particles{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+#top,#minimap,#inventory,#quick,#bottom,#interact,#prompt,#toast,#hostess,#speech,#menu,#help,#journal{z-index:2}
+#sprint{grid-column:3;grid-row:1;font-size:9px;letter-spacing:.04em}
+#controls{position:relative}
+
 #top{position:absolute;top:env(safe-area-inset-top,8px);left:0;right:0;padding:10px 13px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
 .brand{font:800 10px system-ui;letter-spacing:.18em;color:#ffb5df;text-shadow:0 0 14px #f54cab}.objective{font:10px system-ui;color:#f6d9ec;background:#120a1bdc;border:1px solid #b75a9b70;border-radius:12px;padding:8px 10px;max-width:54%;text-align:right}
 #minimap{position:absolute;right:12px;top:65px;width:106px;height:80px;border:1px solid #e78bc366;border-radius:9px;background:#11091ccc}
@@ -85,7 +90,7 @@
 @media(min-width:700px){#bottom{left:24px;right:24px}#speech{left:24px;right:24px;max-width:600px}#hostess{width:260px}}
 </style></head>
 <body>
-<canvas id="view"></canvas><div id="vignette"></div>
+<canvas id="view"></canvas><div id="vignette"></div><canvas id="particles"></canvas>
 <div id="top"><div class="brand">✦ PANDÆMONIUM · EXPLORATION ✦</div><div class="objective" id="objective">Найди три фрагмента старой печати</div></div>
 <canvas id="minimap" width="212" height="160"></canvas>
 <div id="inventory">ПЕЧАТИ: <b id="count">0 / 3</b></div>
@@ -93,10 +98,10 @@
 <div id="hostess"><div class="avatar-mount"></div></div>
 <div id="speech"><div id="speaker">Нокса Вейл</div><div id="line">Ты всё-таки пришёл.</div><button id="next">ПРОДОЛЖИТЬ ›</button></div>
 <div id="bottom"><div id="status">Ты находишься в <b>Пандемониуме</b>.<br>Осмотрись. Нажми E возле предмета.</div><div id="controls">
-<button class="ctrl" id="up">▲</button><button class="ctrl" id="left">◀</button><button class="ctrl" id="down">▼</button><button class="ctrl" id="right">▶</button></div></div>
+<button class="ctrl" id="up">▲</button><button class="ctrl" id="left">◀</button><button class="ctrl" id="down">▼</button><button class="ctrl" id="right">▶</button><button class="ctrl" id="sprint">БЕГ</button></div></div>
 <button id="interact">E<br>ОСМОТРЕТЬ</button>
-<div id="menu"><div class="sub">A GOTHIC FANTASY ADVENTURE</div><h1>VEIL BAR<span>PANDÆMONIUM</span></h1><div class="sub">THE PANDÆMONIUM</div><div class="cover avatar-mount"></div><button class="action" id="start">ВОЙТИ В БАР</button><button class="action" id="rules" style="background:linear-gradient(120deg,#382447,#21132c)">КАК ИГРАТЬ</button><div class="note">Исследуй трёхмерный бар, находи забытые реликвии и разговаривай с Нокса. Управление: кнопки на экране или WASD. Перетаскивай экран, чтобы осмотреться.</div></div>
-<div id="help"><div id="helpbox"><h2>Пандемониум</h2>Перед тобой небольшой фрагмент бара в псевдо-3D от первого лица. Исследуй комнаты, подходи к предметам и нажимай E. Собери три фрагмента печати, найди зеркало и поговори с Нокса. Управление: ▲/▼ — движение, ◀/▶ — поворот; свайп по экрану — обзор; на ПК — WASD и E.<br><button id="closeHelp">ПОНЯТНО</button></div></div>
+<div id="menu"><div class="sub">A GOTHIC FANTASY ADVENTURE</div><h1>VEIL BAR<span>PANDÆMONIUM</span></h1><div class="sub">THE PANDÆMONIUM</div><div class="cover avatar-mount"></div><button class="action" id="start">ВОЙТИ В БАР</button><button class="action" id="rules" style="background:linear-gradient(120deg,#382447,#21132c)">КАК ИГРАТЬ</button><div class="note">Исследуй трёхмерный бар, находи забытые реликвии и разговаривай с Ноксой. Управление: кнопки на экране или WASD. Перетаскивай экран, чтобы осмотреться.</div></div>
+<div id="help"><div id="helpbox"><h2>Пандемониум</h2>Перед тобой полноценная трёхмерная сцена бара от первого лица. Исследуй комнаты, подходи к предметам и нажимай E. Собери три фрагмента печати, найди зеркало и поговори с Ноксой. Управление: ▲/▼ — движение, ◀/▶ — поворот; свайп по экрану — обзор; на ПК — WASD и E.<br><button id="closeHelp">ПОНЯТНО</button></div></div>
 <div id="journal"><div id="journalbox"><div class="eyebrow">PANDÆMONIUM ARCHIVE</div><h2>Журнал путешественника</h2><div id="journalText"></div><button id="closeJournal">ЗАКРЫТЬ</button></div></div>
 <script>const $=id=>document.getElementById(id);
 const avatarMarkup="<svg class=\"avatar\" viewBox=\"0 0 300 430\" role=\"img\" aria-label=\"Нокса Вейл, хозяйка бара\">\n<defs>\n <linearGradient id=\"hairA\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop stop-color=\"#b58be4\"/><stop offset=\".48\" stop-color=\"#57366f\"/><stop offset=\"1\" stop-color=\"#21152f\"/></linearGradient>\n <linearGradient id=\"coatA\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop stop-color=\"#40304e\"/><stop offset=\"1\" stop-color=\"#171420\"/></linearGradient>\n <linearGradient id=\"skinA\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop stop-color=\"#ffe4e5\"/><stop offset=\"1\" stop-color=\"#d89fb9\"/></linearGradient>\n</defs>\n<g class=\"back-hair\">\n <path d=\"M75 143Q35 105 53 53Q77 3 151 13Q236 3 252 63Q273 121 226 185L248 320Q213 361 174 318L122 352Q68 326 58 266Z\" fill=\"url(#hairA)\" stroke=\"#d7a8ea\" stroke-width=\"4\"/>\n <path d=\"M79 91Q45 143 59 248L38 317Q90 355 112 282L115 130Z\" fill=\"#362347\"/>\n <path d=\"M221 86Q260 142 238 249L265 312Q220 357 191 282L189 126Z\" fill=\"#2c1d3d\"/>\n</g>\n<g class=\"body\">\n <path d=\"M86 260Q61 276 38 346L56 371Q91 363 113 316L125 292Z\" fill=\"#392946\" stroke=\"#ad82bd\" stroke-width=\"3\"/>\n <path d=\"M215 260Q241 281 263 346L246 371Q210 363 187 316L176 292Z\" fill=\"#392946\" stroke=\"#ad82bd\" stroke-width=\"3\"/>\n <path d=\"M113 237Q84 253 78 315L62 430H238L222 315Q214 252 187 237Z\" fill=\"url(#coatA)\" stroke=\"#b48ac4\" stroke-width=\"4\"/>\n <path d=\"M122 243L150 281L179 243L191 337H109Z\" fill=\"#f3dbe8\"/>\n <path d=\"M150 274L137 318L150 333L163 318Z\" fill=\"#8f4c88\"/>\n <path d=\"M150 287L143 300L150 313L157 300Z\" fill=\"#f4c0dc\"/>\n <path d=\"M94 331Q150 349 206 331L217 430H83Z\" fill=\"#1e1828\" stroke=\"#765586\" stroke-width=\"3\"/>\n <path d=\"M96 357H204M91 388H209\" stroke=\"#b78cc8\" stroke-width=\"2\" opacity=\".8\"/>\n <circle cx=\"150\" cy=\"374\" r=\"5\" fill=\"#e9c5e1\"/><circle cx=\"150\" cy=\"403\" r=\"5\" fill=\"#e9c5e1\"/>\n <path d=\"M76 302L59 346M224 302L241 346\" stroke=\"#d2a8d7\" stroke-width=\"5\"/>\n <path d=\"M108 244L150 269L192 244\" fill=\"none\" stroke=\"#f6e8f4\" stroke-width=\"5\"/>\n</g>\n<g class=\"arms\">\n <g class=\"arm-left\"><path d=\"M85 269Q57 284 47 328L27 343Q18 354 27 367Q41 380 55 363L89 346Q113 306 113 281Z\" fill=\"#40304e\" stroke=\"#bd95d0\" stroke-width=\"4\"/><path d=\"M28 348Q11 355 17 371Q25 388 45 379L58 364Q49 350 28 348Z\" fill=\"url(#skinA)\" stroke=\"#a8759c\" stroke-width=\"2\"/></g>\n <g class=\"arm-right\"><path d=\"M215 269Q243 284 253 328L273 343Q282 354 273 367Q259 380 245 363L211 346Q187 306 187 281Z\" fill=\"#40304e\" stroke=\"#bd95d0\" stroke-width=\"4\"/><path d=\"M272 348Q289 355 283 371Q275 388 255 379L242 364Q251 350 272 348Z\" fill=\"url(#skinA)\" stroke=\"#a8759c\" stroke-width=\"2\"/></g>\n</g>\n<g class=\"head\">\n <ellipse cx=\"150\" cy=\"157\" rx=\"73\" ry=\"87\" fill=\"url(#skinA)\" stroke=\"#9e719d\" stroke-width=\"3\"/>\n <path d=\"M78 132Q70 58 138 43Q208 27 226 94Q205 74 188 77Q153 83 139 63Q127 92 78 132Z\" fill=\"url(#hairA)\" stroke=\"#c9a1df\" stroke-width=\"3\"/>\n <path d=\"M86 112Q100 69 135 64Q119 105 119 141L94 185Q74 160 86 112Z\" fill=\"#76508d\"/>\n <path d=\"M214 111Q203 76 170 61Q191 101 184 142L205 184Q228 155 214 111Z\" fill=\"#4a315f\"/>\n <path d=\"M120 144Q133 134 144 144\" fill=\"none\" stroke=\"#6b456c\" stroke-width=\"4\" stroke-linecap=\"round\"/>\n <path d=\"M164 144Q177 134 190 144\" fill=\"none\" stroke=\"#6b456c\" stroke-width=\"4\" stroke-linecap=\"round\"/>\n <g class=\"eyes\">\n  <ellipse cx=\"128\" cy=\"161\" rx=\"15\" ry=\"20\" fill=\"#fff5f5\"/><ellipse cx=\"177\" cy=\"161\" rx=\"15\" ry=\"20\" fill=\"#fff5f5\"/>\n  <ellipse cx=\"130\" cy=\"163\" rx=\"8\" ry=\"13\" fill=\"#45bdb6\"/><ellipse cx=\"179\" cy=\"163\" rx=\"8\" ry=\"13\" fill=\"#df75ba\"/>\n  <circle cx=\"132\" cy=\"163\" r=\"4\" fill=\"#21162b\"/><circle cx=\"181\" cy=\"163\" r=\"4\" fill=\"#21162b\"/>\n  <circle cx=\"134\" cy=\"157\" r=\"3\" fill=\"#fff\"/><circle cx=\"183\" cy=\"157\" r=\"3\" fill=\"#fff\"/>\n  <path class=\"lid\" d=\"M111 161Q128 137 145 161Q128 181 111 161ZM160 161Q177 137 194 161Q177 181 160 161Z\" fill=\"#c68eae\"/>\n </g>\n <path d=\"M149 170L145 181L152 182\" fill=\"none\" stroke=\"#bd819d\" stroke-width=\"2\" stroke-linecap=\"round\"/>\n <g class=\"mouth\">\n  <path class=\"mouth-closed\" d=\"M135 197Q150 207 165 197\" fill=\"none\" stroke=\"#8f4e74\" stroke-width=\"3\" stroke-linecap=\"round\"/>\n  <ellipse class=\"mouth-open\" cx=\"150\" cy=\"199\" rx=\"8\" ry=\"10\" fill=\"#71334f\"/>\n  <path class=\"mouth-smile\" d=\"M132 194Q150 214 169 194\" fill=\"none\" stroke=\"#8f4e74\" stroke-width=\"4\" stroke-linecap=\"round\"/>\n </g>\n <path d=\"M83 183Q65 174 70 154Q74 139 89 144\" fill=\"none\" stroke=\"#91618c\" stroke-width=\"8\"/>\n <path d=\"M215 183Q235 172 230 151Q226 138 212 144\" fill=\"none\" stroke=\"#91618c\" stroke-width=\"8\"/>\n <path d=\"M89 212Q101 245 130 249Q165 260 195 225L212 171Q219 109 197 79Q200 127 182 139Q161 149 155 112Q143 150 113 144Q98 139 95 120Q79 170 89 212Z\" fill=\"url(#hairA)\" stroke=\"#cda7df\" stroke-width=\"3\"/>\n <path d=\"M144 57Q133 93 147 130Q157 102 172 79\" fill=\"none\" stroke=\"#e1c4ef\" stroke-width=\"6\" stroke-linecap=\"round\"/>\n <path d=\"M184 84L197 67L204 90Z\" fill=\"#d9bce9\"/><circle cx=\"196\" cy=\"83\" r=\"4\" fill=\"#f4d8ff\"/>\n <path d=\"M109 225Q126 242 150 241Q175 243 192 221\" fill=\"none\" stroke=\"#a26f9d\" stroke-width=\"3\"/>\n</g>\n<g class=\"sparkles\" fill=\"#f7c7ec\"><path d=\"M44 111L48 122L59 126L48 130L44 141L40 130L29 126L40 122Z\"/><path d=\"M248 188L251 196L259 199L251 202L248 210L245 202L237 199L245 196Z\"/></g>\n</svg>";
@@ -118,7 +123,7 @@ const objects=[
 {id:"mirror",x:17.2,z:2.4,type:"mirror",label:"Зеркало",taken:false},
 {id:"music",x:12.5,z:5.5,type:"music",label:"Музыкальная шкатулка",taken:false},
 {id:"book",x:3.5,z:10.5,type:"book",label:"Старая книга",taken:false},
-{id:"door",x:17.2,z:6.5,type:"door",label:"Запечатанная дверь",taken:false},
+{id:"door",x:18.35,z:6.5,type:"door",label:"Запечатанная дверь",taken:false},
 {id:"painting",x:21.5,z:5.5,type:"painting",label:"Картина в потайной комнате",taken:false,enabled:false},
 {id:"memory",x:22.0,z:7.0,type:"memory",label:"Осколок памяти",taken:false,enabled:false},
 {id:"soul",x:21.5,z:6.2,type:"soul",label:"Застрявший огонёк",taken:false,enabled:false}
@@ -126,7 +131,7 @@ const objects=[
 let held={forward:0,back:0,left:0,right:0,sprint:0},keys={},inventory=new Set(),dialogue=[],dialogueIndex=0,dialogueCallback=null,toastTimer=0,frameTime=0,secretUnlocked=false,walking=0,lastFootstep=0,audioOn=false,audioContext=null,endingUnlocked=false;
 
 function wallAt(x,z){const ix=Math.floor(x),iz=Math.floor(z);return iz<0||iz>=MAP.length||ix<0||ix>=MAP[0].length||MAP[iz][ix]!=="0"}
-function obstacleAt(x,z){const boxes=[{x:6.5,z:4.15,w:5.6,d:1.0},{x:12.5,z:5.5,w:1.3,d:1.3},{x:3.5,z:10.5,w:.8,d:.8}];return boxes.some(b=>Math.abs(x-b.x)<b.w/2+.18&&Math.abs(z-b.z)<b.d/2+.18)||(!secretUnlocked&&Math.abs(x-17.2)<.55&&Math.abs(z-6.5)<.65)}
+function obstacleAt(x,z){const boxes=[{x:6.5,z:4.15,w:5.6,d:1.0},{x:12.5,z:5.5,w:1.3,d:1.3},{x:3.5,z:10.5,w:.8,d:.8}];return boxes.some(b=>Math.abs(x-b.x)<b.w/2+.18&&Math.abs(z-b.z)<b.d/2+.18)||(!secretUnlocked&&Math.abs(x-18.35)<.55&&Math.abs(z-6.5)<.65)}
 function blocked(x,z){return wallAt(x,z)||obstacleAt(x,z)}
 function compile(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s}
 let program=null,buffer=null,vertexCount=0,vertices=[];
@@ -265,23 +270,23 @@ function nearest(){let best=null,bd=Infinity;objects.forEach(o=>{if(o.taken||o.e
 function updatePrompt(){const o=nearest();$("prompt").style.opacity=o?"1":"0";$("prompt").textContent=o?"E · "+o.label:"";$("interact").style.display=o?"block":"none";const f=objects[0],near=Math.hypot(f.x-player.x,f.z-player.z)<5.4;$("hostess").classList.toggle("visible",near)}
 function toast(t){$("toast").textContent=t;$("toast").classList.add("on");clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").classList.remove("on"),2100)}
 function setMood(mood="idle"){document.querySelectorAll(".avatar").forEach(a=>{a.classList.remove("mood-happy","mood-surprised","mood-angry");if(mood!=="idle"&&mood!=="talk")a.classList.add("mood-"+mood)})}
-function showSpeech(lines,done,mood="talk"){dialogue=lines;dialogueIndex=0;dialogueCallback=done||null;$("speech").classList.add("show");$("speaker").textContent="Нокса Вейл";$("line").textContent=dialogue[0];$("hostess").classList.add("talking");setMood(mood)}
-function nextLine(){dialogueIndex++;if(dialogueIndex>=dialogue.length){$("speech").classList.remove("show");$("hostess").classList.remove("talking");setMood("idle");const cb=dialogueCallback;dialogueCallback=null;if(cb)cb();return}$("line").textContent=dialogue[dialogueIndex]}
+function showSpeech(lines,done,mood="talk"){dialogue=lines;dialogueIndex=0;dialogueCallback=done||null;$("speech").classList.add("show");$("speaker").textContent="Нокса Вейл";$("line").textContent=dialogue[0];$("hostess").classList.add("talking");document.querySelectorAll(".avatar").forEach(a=>a.classList.add("talking"));setMood(mood)}
+function nextLine(){dialogueIndex++;if(dialogueIndex>=dialogue.length){$("speech").classList.remove("show");$("hostess").classList.remove("talking");document.querySelectorAll(".avatar").forEach(a=>a.classList.remove("talking"));setMood("idle");const cb=dialogueCallback;dialogueCallback=null;if(cb)cb();return}$("line").textContent=dialogue[dialogueIndex]}
 $("next").onclick=nextLine;
 function interact(){
  const o=nearest();if(!o)return;
- if(o.id==="hostess"){showSpeech(["«О, новый гость. Любишь тайны?»","«В баре остались фрагменты старой печати. Их не собрать без внимательности.»","«Найди три фрагмента, затем загляни в зеркало у дальней стены.»"],null,"happy");return}
+ if(o.id==="hostess"){if(endingUnlocked){showSpeech(["«Ты вернул мне воспоминание, которое я давно потеряла.»","«Пандемониум больше не кажется таким пустым. Спасибо, что не прошёл мимо.»","«Кажется, теперь у нас есть повод открыть ещё одну дверь…»"],()=>{toast("КОНЦОВКА: СВЕТ В ПАНДЕМОНИУМЕ");$("objective").textContent="История завершена · можно исследовать бар дальше";saveGame()},"happy")}else{showSpeech(["«О, новый гость. Любишь тайны?»","«В баре остались фрагменты старой печати. Их не собрать без внимательности.»","«Найди три фрагмента, затем загляни в зеркало у дальней стены.»"],null,"happy")}return}
  if(o.type==="sigil"){o.taken=true;inventory.add(o.id);$("count").textContent=inventory.size+" / 3";buildScene();playTone(760,.1,.04);toast("Найден фрагмент печати · "+inventory.size+"/3");$("status").innerHTML="Ты подобрал <b>фрагмент печати</b>.<br>Осталось найти: "+(3-inventory.size);if(inventory.size===3){$("objective").textContent="Отнеси печать к зеркалу";showSpeech(["«Три фрагмента… Значит, зеркало снова проснётся.»"],null,"surprised")}saveGame();updateJournal();return}
  if(o.id==="mirror"){if(inventory.size<3){showSpeech(["«Зеркало пока молчит.»","«Ему нужны все три фрагмента печати.»"],null,"angry")}else{o.taken=true;openSecretRoom();playTone(880,.3,.04);showSpeech(["Серебряная поверхность зеркала покрывается светящимися линиями.","«Вот и всё. Проход был здесь всё это время.»","«Только не удивляйся тому, что найдёшь за дверью.»"],()=>{toast("Потайная комната открыта.");$("objective").textContent="Исследуй потайную комнату";$("status").innerHTML="<b>Потайная комната открыта.</b><br>Найди картину и осколок памяти."},"surprised");saveGame()}return}
  if(o.id==="music"){o.taken=true;buildScene();playTone(523,.25,.03);showSpeech(["Музыкальная шкатулка играет короткую, незнакомую мелодию.","«Кажется, она принадлежала прежней хозяйке бара.»"],null,"happy");saveGame();return}
  if(o.id==="book"){o.taken=true;buildScene();toast("На полях книги: «Память не исчезает — она прячется»");$("status").innerHTML="На полях книги написано: <b>«Память не исчезает — она прячется»</b>.";saveGame();updateJournal();return}
  if(o.id==="door"){toast(secretUnlocked?"Дверь открыта. Проходи внутрь.":"Дверь запечатана. Ищи фрагменты печати.");return}
  if(o.id==="painting"){o.taken=true;buildScene();showSpeech(["На картине изображена хозяйка бара много лет назад.","«Эта картина… Я думала, её давно сняли со стены.»"],null,"surprised");saveGame();updateJournal();return}
- if(o.id==="memory"){o.taken=true;inventory.add("memory");buildScene();playTone(990,.18,.04);showSpeech(["Осколок памяти вспыхивает мягким голубым светом.","«Теперь я вспомнила. Спасибо, что помог мне.»"],()=>{endingUnlocked=true;$("objective").textContent="Вернись к хозяйке бара";saveGame()}, "happy");saveGame();updateJournal();return}
+ if(o.id==="memory"){o.taken=true;buildScene();playTone(990,.18,.04);showSpeech(["Осколок памяти вспыхивает мягким голубым светом.","«Теперь я вспомнила. Спасибо, что помог мне.»"],()=>{endingUnlocked=true;$("objective").textContent="Вернись к хозяйке бара";saveGame()}, "happy");saveGame();updateJournal();return}
  if(o.id==="soul"){o.taken=true;buildScene();playTone(720,.22,.035);showSpeech(["Крошечный огонёк взлетает над ладонью и исчезает в воздухе.","«Он был здесь так долго… Хорошо, что ты его освободил.»"],null,"happy");saveGame();updateJournal();return}
 }
 function bindHold(id,key){const b=$(id);b.addEventListener("pointerdown",e=>{e.preventDefault();held[key]=1;b.setPointerCapture(e.pointerId)});["pointerup","pointercancel","lostpointercapture"].forEach(ev=>b.addEventListener(ev,()=>held[key]=0))}
-bindHold("up","forward");bindHold("down","back");bindHold("left","left");bindHold("right","right");
+bindHold("up","forward");bindHold("down","back");bindHold("left","left");bindHold("right","right");bindHold("sprint","sprint");
 $("interact").onclick=interact;
 addEventListener("keydown",e=>{keys[e.key]=true;if(e.key.toLowerCase()==="e")interact()});
 addEventListener("keyup",e=>keys[e.key]=false);
@@ -341,8 +346,21 @@ $("saveBtn").onclick=()=>{toast(saveGame()?"Прогресс сохранён.":
 $("audioBtn").onclick=()=>{audioOn=!audioOn;$("audioBtn").textContent="ЗВУК: "+(audioOn?"ВКЛ":"ВЫКЛ");if(audioOn)playTone(520,.12,.03)};
 window.addEventListener("pagehide",saveGame);
 
+
+const particleCanvas=$("particles"),particleCtx=particleCanvas.getContext("2d");
+let dust=Array.from({length:44},()=>({x:Math.random(),y:Math.random(),r:.5+Math.random()*1.7,v:.012+Math.random()*.025,a:.12+Math.random()*.28,p:Math.random()*Math.PI*2}));
+function resizeParticles(){const d=Math.min(devicePixelRatio||1,1.5);particleCanvas.width=Math.floor(innerWidth*d);particleCanvas.height=Math.floor(innerHeight*d);particleCtx.setTransform(d,0,0,d,0,0)}
+addEventListener("resize",resizeParticles);resizeParticles();
+function drawAmbient(t){
+ const w=innerWidth,h=innerHeight;particleCtx.clearRect(0,0,w,h);
+ const glow=particleCtx.createRadialGradient(w*.52,h*.23,4,w*.52,h*.23,w*.62);
+ glow.addColorStop(0,"rgba(230,85,180,.065)");glow.addColorStop(1,"rgba(230,85,180,0)");
+ particleCtx.fillStyle=glow;particleCtx.fillRect(0,0,w,h);
+ dust.forEach(p=>{p.y-=p.v*.012;p.x+=Math.sin(t*.0004+p.p)*.00008;if(p.y<-.02){p.y=1.02;p.x=Math.random()}particleCtx.beginPath();particleCtx.fillStyle="rgba(255,199,235,"+(p.a*(.7+.3*Math.sin(t*.002+p.p)))+")";particleCtx.arc(p.x*w,p.y*h,p.r,0,Math.PI*2);particleCtx.fill()});
+}
+
 let last=0;
-function frame(t){const dt=Math.min(.04,(t-last)/1000||.016);last=t;frameTime=t/1000;step(dt);render3D();drawMini();updatePrompt();requestAnimationFrame(frame)}
+function frame(t){const dt=Math.min(.04,(t-last)/1000||.016);last=t;frameTime=t/1000;step(dt);render3D();drawAmbient(t);drawMini();updatePrompt();requestAnimationFrame(frame)}
 if(!gl){$("status").textContent="WebGL не поддерживается этим устройством. Попробуй обновить Android System WebView."}
 if(localStorage.getItem(SAVE_KEY))$("start").textContent="ПРОДОЛЖИТЬ ПРИКЛЮЧЕНИЕ";
 requestAnimationFrame(frame);</script></body></html>
