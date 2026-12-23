@@ -54,6 +54,16 @@
 .cover.avatar-mount .famm-portrait{width:100%;height:100%;object-fit:cover;object-position:center 25%;mask-image:radial-gradient(ellipse at center,#000 58%,transparent 94%)}
 
 /* Famm's procedural clip controller: short authored beats, not a single endless sway. */
+
+#hostess.clip-toast .famm-portrait{animation:famm-toast 1.65s cubic-bezier(.2,.8,.2,1) 1;filter:drop-shadow(0 0 18px #ff8bcc)}
+#hostess.clip-wave .famm-portrait{animation:famm-wave 1.7s ease-in-out 1}
+#hostess.clip-nod .famm-portrait{animation:famm-nod .85s ease-in-out 1}
+#hostess.clip-shrug .famm-portrait{animation:famm-shrug 1.2s ease-in-out 1}
+@keyframes famm-toast{0%{transform:translateY(4px) rotate(0) scale(.99)}25%{transform:translateY(-8px) rotate(-1.5deg) scale(1.02)}58%{transform:translateY(-5px) rotate(1deg)}100%{transform:translateY(0) rotate(0) scale(1)}}
+@keyframes famm-wave{0%,100%{transform:translateX(0) rotate(0)}22%{transform:translateX(-6px) rotate(-1.8deg)}48%{transform:translateX(4px) rotate(1.4deg)}75%{transform:translateX(-2px) rotate(-.6deg)}}
+@keyframes famm-nod{0%,100%{transform:translateY(0) rotate(0)}38%{transform:translateY(5px) rotate(1deg)}68%{transform:translateY(-2px) rotate(-.5deg)}}
+@keyframes famm-shrug{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-2px) rotate(-2deg)}65%{transform:translateY(2px) rotate(1.3deg)}}
+
 #hostess.clip-idle .famm-portrait{animation:famm-idle 3.6s ease-in-out infinite}
 #hostess.clip-talk .famm-portrait{animation:famm-talk .22s ease-in-out infinite alternate}
 #hostess.clip-greet .famm-portrait{animation:famm-greet 1.5s cubic-bezier(.2,.8,.2,1) 1}
@@ -360,15 +370,19 @@ function drawMini(){
  g.fillStyle="#fff";g.beginPath();g.arc(player.x*sx,player.z*sz,4,0,Math.PI*2);g.fill();g.strokeStyle="#fff";g.beginPath();g.moveTo(player.x*sx,player.z*sz);g.lineTo((player.x+Math.cos(player.yaw)*.9)*sx,(player.z+Math.sin(player.yaw)*.9)*sz);g.stroke();
 }
 function nearest(){let best=null,bd=Infinity;objects.forEach(o=>{if(o.taken||o.enabled===false)return;const d=Math.hypot(o.x-player.x,o.z-player.z),limit=o.id==="hostess"?3.6:2.15;if(d<limit&&d<bd){bd=d;best=o}});return best}
-function updatePrompt(){const o=nearest();$("prompt").style.opacity=o?"1":"0";$("prompt").textContent=o?"E · "+o.label:"";$("interact").style.display=o?"block":"none";const f=objects[0],near=Math.hypot(f.x-player.x,f.z-player.z)<5.4;$("hostess").classList.toggle("visible",near);if(!$("speech").classList.contains("show")){if(!near&&currentFammClip!=="idle"){clearTimeout(fammClipTimer);$("hostess").className=$("hostess").className.replace(/\\bclip-[a-z]+\\b/g,"").trim();currentFammClip="idle"}setMood(near?"listening":"idle")}}
+function updatePrompt(){const o=nearest();$("prompt").style.opacity=o?"1":"0";$("prompt").textContent=o?"E · "+o.label:"";$("interact").style.display=o?"block":"none";const f=objects[0],near=Math.hypot(f.x-player.x,f.z-player.z)<5.4;$("hostess").classList.toggle("visible",near);if(!$("speech").classList.contains("show")){if(!near&&currentFammClip!=="idle"){clearTimeout(fammClipTimer);["clip-idle","clip-talk","clip-greet","clip-toast","clip-wave","clip-think","clip-laugh","clip-point","clip-nod","clip-shrug","clip-surprise","clip-annoyed","clip-worried","clip-celebrate","clip-shy","clip-inspect"].forEach(c=>$("hostess").classList.remove(c));currentFammClip="idle"}setMood(near?"listening":"idle")}}
 function toast(t){$("toast").textContent=t;$("toast").classList.add("on");clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").classList.remove("on"),2100)}
 const FAMM_CLIPS={
  idle:{duration:0,mood:"listening"},
  talk:{duration:0,mood:"talk"},
  greet:{duration:1500,mood:"happy"},
+ toast:{duration:1650,mood:"happy"},
+ wave:{duration:1700,mood:"playful"},
  think:{duration:2100,mood:"curious"},
  laugh:{duration:1300,mood:"happy"},
  point:{duration:1100,mood:"playful"},
+ nod:{duration:850,mood:"listening"},
+ shrug:{duration:1200,mood:"pout"},
  surprise:{duration:900,mood:"surprised"},
  annoyed:{duration:1000,mood:"pout"},
  worried:{duration:1700,mood:"worried"},
@@ -380,7 +394,7 @@ function playFammClip(name){
  const clip=FAMM_CLIPS[name]||FAMM_CLIPS.idle;
  const el=$("hostess");
  clearTimeout(fammClipTimer);
- el.classList.remove("clip-idle","clip-talk","clip-greet","clip-think","clip-laugh","clip-point","clip-surprise","clip-annoyed","clip-worried","clip-celebrate","clip-shy","clip-inspect");
+ el.classList.remove("clip-idle","clip-talk","clip-greet","clip-toast","clip-wave","clip-think","clip-laugh","clip-point","clip-nod","clip-shrug","clip-surprise","clip-annoyed","clip-worried","clip-celebrate","clip-shy","clip-inspect");
  currentFammClip=name;el.classList.add("clip-"+name);setMood(clip.mood);
  if(clip.duration>0){
   fammClipTimer=setTimeout(()=>{
@@ -395,7 +409,7 @@ function clipForMood(mood){
 }
 function setMood(mood="idle"){if(currentMood===mood)return;currentMood=mood;const a=$("hostess");a.classList.remove("mood-happy","mood-surprised","mood-angry","mood-curious","mood-pout","mood-listening","mood-worried","mood-playful");if(mood!=="idle"&&mood!=="talk")a.classList.add("mood-"+mood)}
 function showSpeech(lines,done,mood="talk"){dialogue=lines;dialogueIndex=0;dialogueCallback=done||null;$("speech").classList.add("show");$("speaker").textContent="Фамм Суль";$("line").textContent=dialogue[0];$("hostess").classList.add("talking");playFammClip(clipForMood(mood));setMood(mood)}
-function nextLine(){dialogueIndex++;if(dialogueIndex>=dialogue.length){$("speech").classList.remove("show");$("hostess").classList.remove("talking");clearTimeout(fammClipTimer);$("hostess").classList.remove("clip-talk","clip-greet","clip-think","clip-laugh","clip-point","clip-surprise","clip-annoyed","clip-worried","clip-celebrate","clip-shy","clip-inspect");currentFammClip="idle";setMood("idle");const cb=dialogueCallback;dialogueCallback=null;if(cb)cb();return}$("line").textContent=dialogue[dialogueIndex]}
+function nextLine(){dialogueIndex++;if(dialogueIndex>=dialogue.length){$("speech").classList.remove("show");$("hostess").classList.remove("talking");clearTimeout(fammClipTimer);["clip-talk","clip-greet","clip-toast","clip-wave","clip-think","clip-laugh","clip-point","clip-nod","clip-shrug","clip-surprise","clip-annoyed","clip-worried","clip-celebrate","clip-shy","clip-inspect"].forEach(c=>$("hostess").classList.remove(c));currentFammClip="idle";setMood("idle");const cb=dialogueCallback;dialogueCallback=null;if(cb)cb();return}$("line").textContent=dialogue[dialogueIndex]}
 $("next").onclick=nextLine;
 function interact(){
  const o=nearest();if(!o)return;
@@ -420,7 +434,7 @@ canvas.addEventListener("pointermove",e=>{if(drag){player.yaw=drag.a+(e.clientX-
 canvas.addEventListener("pointerup",()=>drag=null);canvas.addEventListener("pointercancel",()=>drag=null);
 function blinkLoop(){if(!$("speech").classList.contains("show")){$("hostess").classList.add("blink");setTimeout(()=>$("hostess").classList.remove("blink"),150)}setTimeout(blinkLoop,2800+Math.random()*2100)}
 setTimeout(blinkLoop,1900);
-$("start").onclick=()=>{loadGame();$("menu").style.display="none";toast("Добро пожаловать в Пандемониум.");showSpeech(["«Вечер становится интереснее. Добро пожаловать.»","«Осмотрись. Здесь у каждой вещи есть история.»"],null,"happy")};
+$("start").onclick=()=>{loadGame();$("menu").style.display="none";toast("Добро пожаловать в Пандемониум.");showSpeech(["«Вечер становится интереснее. Добро пожаловать.»","«Осмотрись. Здесь у каждой вещи есть история.»"],null,"happy");playFammClip("toast")};
 $("rules").onclick=()=>$("help").style.display="flex";
 $("closeHelp").onclick=()=>$("help").style.display="none";
 
@@ -499,7 +513,7 @@ function chooseRune(value){
 $("puzzleChoices").querySelectorAll("button").forEach(b=>b.onclick=()=>chooseRune(Number(b.dataset.rune)));
 $("puzzleClose").onclick=closePuzzle;
 
-function openJournal(){$("journal").classList.add("open");updateJournal()}
+function openJournal(){$("journal").classList.add("open");updateJournal();playFammClip("point")}
 $("journalBtn").onclick=openJournal;
 $("closeJournal").onclick=()=>$("journal").classList.remove("open");
 $("saveBtn").onclick=()=>{toast(saveGame()?"Прогресс сохранён.":"Не удалось сохранить прогресс.");playTone(640,.08,.03)};
