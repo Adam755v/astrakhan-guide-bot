@@ -23,6 +23,7 @@ public final class AnimatedGifTexture {
     private int height;
     private long startedAt;
     private String currentAsset;
+    private boolean textureAllocated;
 
     public AnimatedGifTexture(Context context) {
         this.context = context.getApplicationContext();
@@ -55,6 +56,7 @@ public final class AnimatedGifTexture {
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
+        textureAllocated = false;
         startedAt = android.os.SystemClock.uptimeMillis();
         update();
     }
@@ -68,7 +70,12 @@ public final class AnimatedGifTexture {
         frameBitmap.eraseColor(android.graphics.Color.TRANSPARENT);
         movie.draw(frameCanvas, 0f, 0f);
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, textureId);
-        GLUtils.texSubImage2D(GLES20.GL_TEXTURE_2D, 0, 0, 0, frameBitmap);
+        if (!textureAllocated) {
+            GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, frameBitmap, 0);
+            textureAllocated = true;
+        } else {
+            GLUtils.texSubImage2D(GLES20.GL_TEXTURE_2D, 0, 0, 0, frameBitmap);
+        }
     }
 
     public boolean isReady() { return movie != null && frameBitmap != null; }
