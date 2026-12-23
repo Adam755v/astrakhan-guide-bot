@@ -103,67 +103,67 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
     }
 
     private void drawRoom() {
-        box(7f, -.18f, 7f, 14.2f, .34f, 14.2f, .105f, .075f, .13f);
+        drawBox(7f, -.18f, 7f, 14.2f, .34f, 14.2f, .105f, .075f, .13f);
         // Dark plum floor inlaid with alternating tiles.
         for (int z = 0; z < 14; z++) {
             for (int x = 0; x < 14; x++) {
                 float c = ((x + z) & 1) == 0 ? .17f : .115f;
-                box(x + .5f, .012f, z + .5f, .97f, .025f, .97f, c, .075f, c + .035f);
+                drawBox(x + .5f, .012f, z + .5f, .97f, .025f, .97f, c, .075f, c + .035f);
             }
         }
         // Room shell.
-        box(7f, 2f, .12f, 14f, 4f, .24f, .12f, .065f, .16f);
-        box(.12f, 2f, 7f, .24f, 4f, 14f, .14f, .075f, .18f);
-        box(13.88f, 2f, 2.85f, .24f, 4f, 5.7f, .14f, .075f, .18f);
-        box(13.88f, 2f, 10.45f, .24f, 4f, 7.1f, .14f, .075f, .18f);
-        box(3.2f, 2f, 13.88f, 6.4f, 4f, .24f, .12f, .065f, .16f);
-        box(10.8f, 2f, 13.88f, 6.4f, 4f, .24f, .12f, .065f, .16f);
+        drawBox(7f, 2f, .12f, 14f, 4f, .24f, .12f, .065f, .16f);
+        drawBox(.12f, 2f, 7f, .24f, 4f, 14f, .14f, .075f, .18f);
+        drawBox(13.88f, 2f, 2.85f, .24f, 4f, 5.7f, .14f, .075f, .18f);
+        drawBox(13.88f, 2f, 10.45f, .24f, 4f, 7.1f, .14f, .075f, .18f);
+        drawBox(3.2f, 2f, 13.88f, 6.4f, 4f, .24f, .12f, .065f, .16f);
+        drawBox(10.8f, 2f, 13.88f, 6.4f, 4f, .24f, .12f, .065f, .16f);
         // Bar counter, carved trim and bottle shelves.
-        box(7f, .67f, 4.1f, 5.5f, 1.25f, 1.05f, .19f, .095f, .18f);
-        box(7f, 1.34f, 4.1f, 5.75f, .12f, 1.22f, .72f, .32f, .56f);
-        box(7f, 1.43f, 3.48f, 5.2f, .07f, .09f, .88f, .48f, .71f);
+        drawBox(7f, .67f, 4.1f, 5.5f, 1.25f, 1.05f, .19f, .095f, .18f);
+        drawBox(7f, 1.34f, 4.1f, 5.75f, .12f, 1.22f, .72f, .32f, .56f);
+        drawBox(7f, 1.43f, 3.48f, 5.2f, .07f, .09f, .88f, .48f, .71f);
         for (int row = 0; row < 2; row++) {
-            box(7f, 2.05f + row * .68f, 1.3f, 5.4f, .11f, .28f, .31f, .15f, .31f);
+            drawBox(7f, 2.05f + row * .68f, 1.3f, 5.4f, .11f, .28f, .31f, .15f, .31f);
             for (int i = 0; i < 13; i++) {
                 float x = 4.45f + i * .42f;
                 float r = .55f + (i % 3) * .12f;
                 float g = .20f + (i % 2) * .10f;
-                box(x, 1.81f + row * .68f, 1.32f, .12f, .36f, .15f, r, g, .63f);
+                drawBox(x, 1.81f + row * .68f, 1.32f, .12f, .36f, .15f, r, g, .63f);
             }
         }
         // Pointed-arch neon windows on the far wall.
         for (float x : new float[]{2.1f, 11.9f}) {
-            box(x, 1.85f, .28f, 1.78f, 2.75f, .11f, .28f, .12f, .32f);
-            box(x, 1.88f, .34f, 1.5f, 2.45f, .055f, .75f, .28f, .68f);
-            box(x, 1.86f, .39f, 1.25f, 2.22f, .035f, .25f, .09f, .38f);
+            drawBox(x, 1.85f, .28f, 1.78f, 2.75f, .11f, .28f, .12f, .32f);
+            drawBox(x, 1.88f, .34f, 1.5f, 2.45f, .055f, .75f, .28f, .68f);
+            drawBox(x, 1.86f, .39f, 1.25f, 2.22f, .035f, .25f, .09f, .38f);
             for (float dx : new float[]{-.45f, -.15f, .15f, .45f})
-                box(x + dx, 1.86f, .42f, .035f, 2.28f, .035f, .9f, .34f, .78f);
-            box(x, 3.12f, .42f, 1.65f, .10f, .14f, .76f, .32f, .66f);
-            box(x, 3.35f, .42f, .14f, .45f, .14f, .78f, .36f, .72f);
+                drawBox(x + dx, 1.86f, .42f, .035f, 2.28f, .035f, .9f, .34f, .78f);
+            drawBox(x, 3.12f, .42f, 1.65f, .10f, .14f, .76f, .32f, .66f);
+            drawBox(x, 3.35f, .42f, .14f, .45f, .14f, .78f, .36f, .72f);
         }
         // Columns and gothic moulding.
         for (float x : new float[]{.8f, 4.3f, 9.7f, 13.2f}) {
-            box(x, 1.85f, 5.5f, .23f, 3.65f, .23f, .28f, .16f, .34f);
-            box(x, 3.5f, 5.5f, .42f, .18f, .42f, .65f, .31f, .56f);
-            box(x, .18f, 5.5f, .42f, .18f, .42f, .65f, .31f, .56f);
+            drawBox(x, 1.85f, 5.5f, .23f, 3.65f, .23f, .28f, .16f, .34f);
+            drawBox(x, 3.5f, 5.5f, .42f, .18f, .42f, .65f, .31f, .56f);
+            drawBox(x, .18f, 5.5f, .42f, .18f, .42f, .65f, .31f, .56f);
         }
         // Tables, stools, lanterns and sideboards.
-        box(3.3f, .74f, 7.2f, 1.3f, .14f, 1.05f, .31f, .19f, .31f);
-        box(3.3f, .35f, 7.2f, .12f, .75f, .12f, .24f, .15f, .26f);
-        box(10.7f, .74f, 8.2f, 1.3f, .14f, 1.05f, .31f, .19f, .31f);
-        box(10.7f, .35f, 8.2f, .12f, .75f, .12f, .24f, .15f, .26f);
+        drawBox(3.3f, .74f, 7.2f, 1.3f, .14f, 1.05f, .31f, .19f, .31f);
+        drawBox(3.3f, .35f, 7.2f, .12f, .75f, .12f, .24f, .15f, .26f);
+        drawBox(10.7f, .74f, 8.2f, 1.3f, .14f, 1.05f, .31f, .19f, .31f);
+        drawBox(10.7f, .35f, 8.2f, .12f, .75f, .12f, .24f, .15f, .26f);
         for (float x : new float[]{1.1f, 12.7f}) {
-            box(x, 1.05f, 6.7f, .3f, .62f, .3f, .31f, .16f, .31f);
-            box(x, 1.42f, 6.7f, .09f, .22f, .09f, .95f, .48f, .82f);
+            drawBox(x, 1.05f, 6.7f, .3f, .62f, .3f, .31f, .16f, .31f);
+            drawBox(x, 1.42f, 6.7f, .09f, .22f, .09f, .95f, .48f, .82f);
         }
         // The secret chamber becomes visible after the mirror is activated.
         if (world.isSecretOpen()) {
-            box(16.2f, -.12f, 6.4f, 3.5f, .24f, 6.2f, .12f, .07f, .17f);
-            box(16.2f, 2f, 3.32f, 3.5f, 4f, .18f, .17f, .075f, .2f);
-            box(18f, 2f, 6.3f, .18f, 4f, 6.1f, .17f, .075f, .2f);
-            box(16.2f, 2f, 9.47f, 3.5f, 4f, .18f, .17f, .075f, .2f);
-            box(16.2f, .76f, 4.7f, 1.35f, .14f, .65f, .31f, .18f, .32f);
-            box(16.2f, 1.5f, 4.45f, .08f, 1.2f, .08f, .68f, .35f, .58f);
+            drawBox(16.2f, -.12f, 6.4f, 3.5f, .24f, 6.2f, .12f, .07f, .17f);
+            drawBox(16.2f, 2f, 3.32f, 3.5f, 4f, .18f, .17f, .075f, .2f);
+            drawBox(18f, 2f, 6.3f, .18f, 4f, 6.1f, .17f, .075f, .2f);
+            drawBox(16.2f, 2f, 9.47f, 3.5f, 4f, .18f, .17f, .075f, .2f);
+            drawBox(16.2f, .76f, 4.7f, 1.35f, .14f, .65f, .31f, .18f, .32f);
+            drawBox(16.2f, 1.5f, 4.45f, .08f, 1.2f, .08f, .68f, .35f, .58f);
         }
     }
 
@@ -175,37 +175,37 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
             if (world.isElixirTaken(i)) continue;
             float x = p[i][0], z = p[i][1];
             float[] c = colors[i];
-            box(x, .14f, z, .62f, .09f, .62f, .28f, .13f, .34f);
-            box(x, .44f, z, .34f, .47f, .34f, c[0] * .64f, c[1] * .64f, c[2] * .64f);
-            box(x, .72f, z, .20f, .11f, .20f, .78f, .53f, .79f);
-            box(x, .82f, z, .13f, .09f, .13f, .48f, .27f, .52f);
+            drawBox(x, .14f, z, .62f, .09f, .62f, .28f, .13f, .34f);
+            drawBox(x, .44f, z, .34f, .47f, .34f, c[0] * .64f, c[1] * .64f, c[2] * .64f);
+            drawBox(x, .72f, z, .20f, .11f, .20f, .78f, .53f, .79f);
+            drawBox(x, .82f, z, .13f, .09f, .13f, .48f, .27f, .52f);
         }
         // Magic mirror.
-        box(12.4f, 1.55f, 2.15f, .22f, 2.65f, 1.45f, .30f, .15f, .35f);
-        box(12.25f, 1.55f, 2.10f, .08f, 2.34f, 1.17f,
+        drawBox(12.4f, 1.55f, 2.15f, .22f, 2.65f, 1.45f, .30f, .15f, .35f);
+        drawBox(12.25f, 1.55f, 2.10f, .08f, 2.34f, 1.17f,
                 world.isMirrorOpened() ? .75f : .38f,
                 world.isMirrorOpened() ? .48f : .25f,
                 world.isMirrorOpened() ? .93f : .52f);
         if (!world.isSecretOpen()) {
-            box(14.15f, 1.8f, 6.8f, .18f, 3.5f, 1.25f, .32f, .14f, .36f);
-            box(14.03f, 1.75f, 6.8f, .10f, 3.1f, 1.0f, .16f, .08f, .22f);
+            drawBox(14.15f, 1.8f, 6.8f, .18f, 3.5f, 1.25f, .32f, .14f, .36f);
+            drawBox(14.03f, 1.75f, 6.8f, .10f, 3.1f, 1.0f, .16f, .08f, .22f);
         }
         // Collectible lore props in the first room.
-        box(3.2f, .88f, 5.7f, .55f, .30f, .48f, .48f, .28f, .48f);
-        box(2.4f, .93f, 10.2f, .62f, .14f, .48f, .48f, .24f, .34f);
+        drawBox(3.2f, .88f, 5.7f, .55f, .30f, .48f, .48f, .28f, .48f);
+        drawBox(2.4f, .93f, 10.2f, .62f, .14f, .48f, .48f, .24f, .34f);
         if (world.isSecretOpen()) {
             if (!world.isPaintingFound()) {
-                box(16.2f, 1.75f, 3.55f, .12f, 1.4f, 1.0f, .72f, .39f, .61f);
-                box(16.10f, 1.75f, 3.50f, .06f, 1.18f, .78f, .23f, .12f, .28f);
+                drawBox(16.2f, 1.75f, 3.55f, .12f, 1.4f, 1.0f, .72f, .39f, .61f);
+                drawBox(16.10f, 1.75f, 3.50f, .06f, 1.18f, .78f, .23f, .12f, .28f);
             }
             if (!world.isMemoryFound()) {
-                box(17.1f, .25f, 7f, .42f, .10f, .42f, .30f, .2f, .42f);
-                box(17.1f, .57f, 7f, .20f, .42f, .20f, .5f, .65f, 1f);
+                drawBox(17.1f, .25f, 7f, .42f, .10f, .42f, .30f, .2f, .42f);
+                drawBox(17.1f, .57f, 7f, .20f, .42f, .20f, .5f, .65f, 1f);
             }
             if (!world.isSpiritFreed()) {
-                box(15.7f, .85f, 9f, .24f, .24f, .24f, .33f, .88f, .82f);
+                drawBox(15.7f, .85f, 9f, .24f, .24f, .24f, .33f, .88f, .82f);
             }
-            box(17f, .25f, 4.3f, 1.0f, .18f, .82f, .35f, .22f, .42f);
+            drawBox(17f, .25f, 4.3f, 1.0f, .18f, .82f, .35f, .22f, .42f);
         }
     }
 
