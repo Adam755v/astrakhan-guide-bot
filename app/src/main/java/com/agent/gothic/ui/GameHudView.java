@@ -280,9 +280,11 @@ public final class GameHudView extends View {
                 int index = event.findPointerIndex(lookPointerId);
                 if (index >= 0) {
                     float x = event.getX(index);
+                    float y = event.getY(index);
                     input.addTurn((x - lookLastX) * .0065f);
+                    input.addPitch(-(y - lookLastY) * .0052f);
                     lookLastX = x;
-                    lookLastY = event.getY(index);
+                    lookLastY = y;
                 }
             }
             invalidate();
