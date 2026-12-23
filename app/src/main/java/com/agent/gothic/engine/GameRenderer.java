@@ -97,9 +97,8 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         GLES20.glEnable(GLES20.GL_DEPTH_TEST);
         drawRoom();
         drawProps();
-        if (portraitTexture != 0 && (world.isMenu() || world.isFammNear() || world.hasDialogue())) {
-            drawPortrait(pose);
-        }
+        if (!world.isMenu()) drawFammCharacter(pose);
+        if (portraitTexture != 0 && (world.isMenu() || world.hasDialogue())) drawPortrait(pose);
     }
 
     private void drawRoom() {
@@ -165,6 +164,88 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
             drawBox(16.2f, .76f, 4.7f, 1.35f, .14f, .65f, .31f, .18f, .32f);
             drawBox(16.2f, 1.5f, 4.45f, .08f, 1.2f, .08f, .68f, .35f, .58f);
         }
+    }
+
+    /**
+     * Full-height stylized 3D Famm NPC. Built from the engine's own low-poly
+     * primitives so she is visible behind the counter even without a sprite sheet.
+     * The supplied portrait remains the dialogue/menu close-up.
+     */
+    private void drawFammCharacter(CharacterAnimator.Pose pose) {
+        float t = (float)(System.nanoTime() * 1.0e-9);
+        float bob = (float)Math.sin(t * 2.0f) * .025f + pose.offsetY * .25f;
+        float sway = (float)Math.sin(t * 1.35f) * 2.2f + pose.rotation * .18f;
+        float x = 7.0f;
+        float z = 2.55f;
+
+        // Small raised dais keeps the complete silhouette above the bar top.
+        drawBox(x, 1.39f, z, 1.55f, .16f, 1.0f, .25f, .10f, .29f);
+        drawBox(x, 1.49f, z, 1.32f, .045f, .82f, .72f, .31f, .57f);
+
+        // Boots, stockings and flared dark skirt.
+        drawRotatedBox(x - .22f, 1.78f + bob, z, .24f, .48f, .27f, -2f, .12f, .07f, .16f, .16f);
+        drawRotatedBox(x + .22f, 1.78f + bob, z, .24f, .48f, .27f, 2f, .12f, .07f, .16f, .16f);
+        drawBox(x - .22f, 1.55f + bob, z + .06f, .31f, .13f, .39f, .075f, .045f, .10f);
+        drawBox(x + .22f, 1.55f + bob, z + .06f, .31f, .13f, .39f, .075f, .045f, .10f);
+        drawBox(x, 2.10f + bob, z, .92f, .50f, .55f, .12f, .065f, .16f);
+        drawBox(x, 2.35f + bob, z + .02f, .74f, .12f, .53f, .19f, .11f, .22f);
+
+        // Blouse, puff sleeves, gloves and the signature dark collar.
+        drawBox(x, 2.67f + bob, z, .72f, .66f, .43f, .76f, .59f, .69f);
+        drawBox(x, 2.62f + bob, z + .23f, .42f, .48f, .045f, .89f, .77f, .84f);
+        drawRotatedBox(x - .49f, 2.72f + bob, z, .26f, .54f, .34f, -17f + sway, .22f, .10f, .23f, .20f);
+        drawRotatedBox(x + .49f, 2.72f + bob, z, .26f, .54f, .34f, 17f - sway, .22f, .10f, .23f, .20f);
+        drawBox(x - .63f, 2.48f + bob, z + .12f, .23f, .17f, .26f, .87f, .82f, .91f);
+        drawBox(x + .63f, 2.48f + bob, z + .12f, .23f, .17f, .26f, .87f, .82f, .91f);
+        drawBox(x, 3.03f + bob, z + .06f, .58f, .16f, .48f, .09f, .055f, .13f);
+        drawBox(x, 2.98f + bob, z + .30f, .19f, .25f, .035f, .76f, .63f, .79f);
+        drawRotatedBox(x, 2.88f + bob, z + .34f, .28f, .12f, .04f, 0f, .95f, .80f, .91f, .20f);
+
+        // Neck and face, turned toward the player.
+        drawBox(x, 3.17f + bob, z, .22f, .22f, .22f, .94f, .65f, .74f);
+        drawBox(x, 3.48f + bob, z, .66f, .69f, .49f, .96f, .68f, .77f);
+        // Long pink side locks and layered fringe.
+        drawBox(x - .37f, 3.20f + bob, z - .015f, .19f, .80f, .48f, .76f, .25f, .48f);
+        drawBox(x + .37f, 3.20f + bob, z - .015f, .19f, .80f, .48f, .76f, .25f, .48f);
+        drawBox(x, 3.79f + bob, z - .015f, .73f, .22f, .51f, .78f, .28f, .51f);
+        drawRotatedBox(x - .19f, 3.66f + bob, z + .245f, .22f, .28f, .045f, -12f, .83f, .35f, .57f, .18f);
+        drawRotatedBox(x + .10f, 3.67f + bob, z + .245f, .22f, .30f, .045f, 9f, .83f, .35f, .57f, .18f);
+
+        // Horns and ears.
+        drawRotatedBox(x - .39f, 3.83f + bob, z, .16f, .43f, .17f, -27f, .55f, .48f, .61f, .18f);
+        drawRotatedBox(x - .49f, 4.00f + bob, z, .13f, .23f, .14f, -45f, .68f, .61f, .72f, .18f);
+        drawRotatedBox(x + .39f, 3.83f + bob, z, .16f, .43f, .17f, 27f, .55f, .48f, .61f, .18f);
+        drawRotatedBox(x + .49f, 4.00f + bob, z, .13f, .23f, .14f, 45f, .68f, .61f, .72f, .18f);
+
+        // High-contrast eyes and tiny mouth make the face readable at game distance.
+        drawBox(x - .16f, 3.48f + bob, z + .253f, .095f, .10f, .035f, .10f, .045f, .13f);
+        drawBox(x + .16f, 3.48f + bob, z + .253f, .095f, .10f, .035f, .95f, .42f, .70f);
+        drawBox(x - .16f, 3.48f + bob, z + .277f, .025f, .065f, .018f, .95f, .88f, .98f);
+        drawBox(x + .16f, 3.48f + bob, z + .277f, .025f, .065f, .018f, .15f, .05f, .18f);
+        drawBox(x, 3.29f + bob, z + .26f, .12f, .025f, .025f, .25f, .07f, .18f);
+        drawBox(x, 3.10f + bob, z + .255f, .18f, .10f, .035f, .08f, .035f, .10f);
+        // Bell and stitched cuff details.
+        drawBox(x, 2.91f + bob, z + .38f, .12f, .12f, .09f, .78f, .68f, .84f);
+        drawBox(x - .64f, 2.40f + bob, z + .14f, .28f, .06f, .30f, .63f, .38f, .68f);
+        drawBox(x + .64f, 2.40f + bob, z + .14f, .28f, .06f, .30f, .63f, .38f, .68f);
+    }
+
+    private void drawRotatedBox(float x, float y, float z, float sx, float sy, float sz,
+                                float angle, float r, float g, float b) {
+        Matrix.setIdentityM(model, 0);
+        Matrix.translateM(model, 0, x, y, z);
+        Matrix.rotateM(model, 0, angle, 0f, 0f, 1f);
+        Matrix.scaleM(model, 0, sx, sy, sz);
+        Matrix.multiplyMM(mvp, 0, viewProjection, 0, model, 0);
+        GLES20.glUniformMatrix4fv(uMvp, 1, false, mvp, 0);
+        GLES20.glUniform4f(uColor, r, g, b, 1f);
+        cubeBuffer.position(0);
+        GLES20.glEnableVertexAttribArray(aPos);
+        GLES20.glVertexAttribPointer(aPos, 3, GLES20.GL_FLOAT, false, 24, cubeBuffer);
+        cubeBuffer.position(3);
+        GLES20.glEnableVertexAttribArray(aNormal);
+        GLES20.glVertexAttribPointer(aNormal, 3, GLES20.GL_FLOAT, false, 24, cubeBuffer);
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, 36);
     }
 
     private void drawProps() {
