@@ -161,7 +161,7 @@ public final class GameWorld {
         if (near(12.4f, 2.35f, 1.9f)) {
             if (getElixirCount() < 3) {
                 showDialogue(new String[]{"«Зеркало пока не реагирует.»",
-                        "«Нужны три магических ключа. Поищи их в баре.»"}, CharacterAnimator.Clip.POUT);
+                        "«Нужны три магических ключа. Поищи их в баре.»"}, CharacterAnimator.Clip.ANNOYED);
             } else {
                 mirrorOpened = true;
                 secretOpen = true;
