@@ -1,28 +1,25 @@
 # PUKEY GODDESS SHOT TRICK — Native Android game engine
 
-Version 0.9.0 continues the custom Java/OpenGL ES 2.0 engine.
+Version 0.10.0 is a native Java/OpenGL ES 2.0 mini-engine prototype.
 
-## Native architecture
-- Android Activity + GLSurfaceView; no WebView, browser runtime, HTML, or JavaScript game.
-- Custom OpenGL ES renderer, GLSL programs, perspective camera, 3D room geometry and depth-tested character plane.
-- Native Canvas HUD, separate pointer-ID tracking for simultaneous movement, camera look and sprint.
-- World interaction, collision, quest state, dialogue, puzzle and local save/load.
+## Engine
+- Android Activity + GLSurfaceView; no WebView, HTML, JavaScript game runtime, or third-party game engine.
+- Custom OpenGL ES scene renderer, shaders, perspective camera, 3D room and interactive world.
+- Native Canvas HUD and pointer-ID based multi-touch input.
+- The default camera starts closer to the counter so the NPC is framed more clearly.
+- The external character-sheet fetch is removed. No internet permission or remote asset dependency.
+- The bartender is an independent procedural 3D character model; the user-supplied portrait remains the menu/dialogue close-up.
+- Character animation state controller now drives body bounce, arm lift, arm swing, hair sway and pose rotation.
+- Local quest state, collision, dialogue, puzzle and save/load remain native.
 
-## Famm at the bar
-- Famm is continuously rendered at a fixed 3D position behind the counter rather than being hidden when the player is far away.
-- The front full-body view is cropped from a published Famm character design sheet; the white sheet background is keyed out.
-- The sheet is fetched over HTTPS once and cached in app storage. If offline or unreachable, the native character model remains visible.
-- Character sheet reference: artwork credited to Odyk / Alliance Arts.
-
-## Touch controls
-- Left thumb: move and strafe.
-- Right thumb: camera look (visible pad marked ОБЗОР).
+## Controls
+- Left thumb: walk and strafe.
+- Right thumb: camera look.
 - Third finger: sprint or interact.
-- Pointer IDs are tracked independently; releasing one finger does not cancel the others.
-- Movement is cleared on dialogue, puzzle, pause and Android touch cancellation to avoid stuck input.
+- Pointer IDs remain independent; releasing one finger does not cancel the others.
 
 ## Build
-GitHub Actions uses Java 17, Android SDK 35 and Gradle 8.9, then uploads a debug APK as `Pukey-Goddess-Native-Android-debug-v0.9`.
+GitHub Actions uses Java 17, Android SDK 35 and Gradle 8.9; it uploads `Pukey-Goddess-Native-Android-debug-v0.10`.
 
-## Known limitations
-The 3D room remains primitive-based. The current character design sheet provides a neutral full-body pose; animation is procedural until separate authorized transparent poses/frames are added. This is a native mini-engine prototype, not a finished production game.
+## Honest scope
+This version uses a custom character approximation with procedural neutral gestures. It does not contain proprietary original-game animation frames or voice recordings. The room remains an early prototype and needs on-device visual testing.

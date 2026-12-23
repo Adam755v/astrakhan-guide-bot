@@ -13,6 +13,9 @@ public final class CharacterAnimator {
         public float rotation;
         public float scale = 1f;
         public float alpha = 1f;
+        public float armLift;
+        public float armSwing;
+        public float hairSway;
     }
 
     private Clip clip = Clip.IDLE;
@@ -40,43 +43,57 @@ public final class CharacterAnimator {
         pose.rotation = wave * .35f;
         pose.scale = 1f;
         pose.alpha = 1f;
+        pose.armLift = 0f;
+        pose.armSwing = 0f;
+        pose.hairSway = (float)Math.sin(t * 2.6f) * 1.8f;
 
         switch (clip) {
             case IDLE:
             case LISTEN:
                 pose.offsetY = (float)Math.sin(t * 2.1f) * .012f;
                 pose.rotation = (float)Math.sin(t * 1.4f) * .45f;
+                pose.armSwing = (float)Math.sin(t * 1.5f) * 2.8f;
                 break;
             case TALK:
                 pose.offsetY = (float)Math.sin(t * 12f) * .009f;
                 pose.rotation = (float)Math.sin(t * 5f) * .5f;
+                pose.armSwing = (float)Math.sin(t * 4f) * 4.5f;
                 break;
             case GREET:
                 pose.offsetY = pulse(t, 1.35f) * .045f;
                 pose.rotation = (float)Math.sin(t * 5f) * 1.2f;
                 pose.scale = 1f + pulse(t, 1.35f) * .012f;
+                pose.armLift = pulse(t, 1.35f) * 26f;
                 break;
             case TOAST:
                 pose.offsetY = pulse(t, 1.5f) * .055f;
                 pose.rotation = (float)Math.sin(t * 4f) * 1.3f;
                 pose.scale = 1f + pulse(t, 1.5f) * .018f;
+                pose.armLift = pulse(t, 1.5f) * 34f;
                 break;
             case WAVE:
                 pose.offsetX = (float)Math.sin(t * 13f) * .009f;
                 pose.rotation = (float)Math.sin(t * 9f) * 1.6f;
+                pose.armLift = 25f + (float)Math.sin(t * 9f) * 14f;
+                pose.armSwing = (float)Math.sin(t * 12f) * 10f;
                 break;
             case THINK:
             case INSPECT:
                 pose.offsetY = (float)Math.sin(t * 2.8f) * .013f;
                 pose.rotation = (float)Math.sin(t * 2.4f) * 2.1f;
+                pose.armLift = 7f;
+                pose.armSwing = (float)Math.sin(t * 2f) * 3f;
                 break;
             case LAUGH:
                 pose.offsetY = Math.abs((float)Math.sin(t * 10f)) * .035f;
                 pose.rotation = (float)Math.sin(t * 8f) * 1.5f;
+                pose.armSwing = (float)Math.sin(t * 8f) * 8f;
                 break;
             case POINT:
                 pose.offsetX = (float)Math.sin(t * 3f) * .025f;
                 pose.rotation = -1.3f + (float)Math.sin(t * 4f) * .35f;
+                pose.armLift = 9f;
+                pose.armSwing = -12f;
                 break;
             case NOD:
                 pose.offsetY = (float)Math.sin(t * 8f) * .018f;
@@ -84,10 +101,12 @@ public final class CharacterAnimator {
             case SHRUG:
                 pose.offsetX = (float)Math.sin(t * 4f) * .016f;
                 pose.rotation = (float)Math.sin(t * 4f) * 1.7f;
+                pose.armLift = 18f + (float)Math.sin(t * 4f) * 4f;
                 break;
             case SURPRISE:
                 pose.scale = 1f + pulse(t, .7f) * .045f;
                 pose.offsetY = pulse(t, .7f) * .025f;
+                pose.armLift = 12f;
                 break;
             case ANNOYED:
                 pose.offsetX = (float)Math.sin(t * 22f) * .012f;
@@ -96,14 +115,17 @@ public final class CharacterAnimator {
             case WORRIED:
                 pose.offsetY = (float)Math.sin(t * 6f) * .014f;
                 pose.rotation = (float)Math.sin(t * 3f) * .9f;
+                pose.armLift = 5f;
                 break;
             case CELEBRATE:
                 pose.offsetY = Math.abs((float)Math.sin(t * 6f)) * .05f;
                 pose.rotation = (float)Math.sin(t * 6f) * 1.8f;
+                pose.armLift = 30f + Math.abs((float)Math.sin(t * 6f)) * 12f;
                 break;
             case SHY:
                 pose.offsetY = -.012f + (float)Math.sin(t * 3f) * .006f;
                 pose.rotation = -1.4f;
+                pose.armLift = 3f;
                 break;
         }
 

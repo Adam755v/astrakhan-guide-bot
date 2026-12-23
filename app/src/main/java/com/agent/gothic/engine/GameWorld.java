@@ -9,7 +9,7 @@ public final class GameWorld {
     private final CharacterAnimator animator = new CharacterAnimator();
 
     private float playerX = 7f;
-    private float playerZ = 11f;
+    private float playerZ = 8.6f;
     private float yaw = -(float)Math.PI / 2f;
     private boolean menu = true;
     private boolean paused;
@@ -306,6 +306,11 @@ public final class GameWorld {
         playerX = prefs.getFloat("x", playerX);
         playerZ = prefs.getFloat("z", playerZ);
         yaw = prefs.getFloat("yaw", yaw);
+        if (!prefs.getBoolean("native_spawn_close_v1", false)) {
+            playerX = 7f;
+            playerZ = 8.6f;
+            prefs.edit().putBoolean("native_spawn_close_v1", true).apply();
+        }
         elixirMask = prefs.getInt("elixirs", 0);
         mirrorOpened = prefs.getBoolean("mirror", false);
         secretOpen = prefs.getBoolean("secret", false);
