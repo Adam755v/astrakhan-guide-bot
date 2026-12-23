@@ -16,9 +16,10 @@ public final class GameHudView extends View {
     private final GameInput input;
     private float density;
     private int width, height;
-    private boolean joystick = false;
-    private boolean turning = false;
-    private float lastX, lastY;
+    private int joystickPointerId = -1;
+    private int lookPointerId = -1;
+    private int sprintPointerId = -1;
+    private float lookLastX, lookLastY;
     private final RectF startRect = new RectF();
     private final RectF interactRect = new RectF();
     private final RectF sprintRect = new RectF();
@@ -182,44 +183,111 @@ public final class GameHudView extends View {
     }
 
     @Override public boolean onTouchEvent(MotionEvent event) {
-        float x=event.getX(), y=event.getY();
-        int action=event.getActionMasked();
-        if(world.isMenu()) {
-            if(action==MotionEvent.ACTION_UP && startRect.contains(x,y)) world.startGame();
-            invalidate(); return true;
+        final int action = event.getActionMasked();
+        final int actionIndex = event.getActionIndex();
+
+        if (world.isMenu()) {
+            if (action == MotionEvent.ACTION_UP && startRect.contains(event.getX(), event.getY())) world.startGame();
+            invalidate();
+            return true;
         }
-        if(world.isPaused()) {
-            if(action==MotionEvent.ACTION_UP && continueRect.contains(x,y)) world.resumeGame();
-            invalidate(); return true;
+        if (world.isPaused()) {
+            if (action == MotionEvent.ACTION_UP && continueRect.contains(event.getX(), event.getY())) world.resumeGame();
+            invalidate();
+            return true;
         }
-        if(world.isPuzzleOpen()) {
-            if(action==MotionEvent.ACTION_UP) {
-                for(int i=0;i<3;i++) if(runeRects[i].contains(x,y)) world.chooseRune(i);
+        if (world.isPuzzleOpen()) {
+            if (action == MotionEvent.ACTION_UP) {
+                float x = event.getX(), y = event.getY();
+                for (int i = 0; i < 3; i++) if (runeRects[i].contains(x, y)) world.chooseRune(i);
             }
-            invalidate();return true;
+            invalidate();
+            return true;
         }
-        if(world.hasDialogue()) {
-            if(action==MotionEvent.ACTION_UP) world.advanceDialogue();
-            invalidate();return true;
+        if (world.hasDialogue()) {
+            if (action == MotionEvent.ACTION_UP) world.advanceDialogue();
+            invalidate();
+            return true;
         }
 
-        if(action==MotionEvent.ACTION_DOWN) {
-            lastX=x;lastY=y;
-            if(interactRect.contains(x,y)) { world.interact(); invalidate(); return true; }
-            if(sprintRect.contains(x,y)) { input.sprint=true; return true; }
-            if(x<d(180) && y>height-d(170)) {
-                joystick=true; updateJoystick(x,y); return true;
+        if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) {
+            final int pointerId = event.getPointerId(actionIndex);
+            final float x = event.getX(actionIndex);
+            final float y = event.getY(actionIndex);
+
+            if (interactRect.contains(x, y)) {
+                world.interact();
+                invalidate();
+                return true;
             }
-            turning=true;return true;
+            if (sprintRect.contains(x, y)) {
+                sprintPointerId = pointerId;
+                input.sprint = true;
+                return true;
+            }
+            if (joystickPointerId == -1 && x < d(190) && y > height - d(180)) {
+                joystickPointerId = pointerId;
+                updateJoystick(x, y);
+                return true;
+            }
+            // Any independent finger on the right half controls the camera,
+            // while the left thumb can keep steering the virtual stick.
+            if (lookPointerId == -1 && x >= width * .30f) {
+                lookPointerId = pointerId;
+                lookLastX = x;
+                lookLastY = y;
+                return true;
+            }
         }
-        if(action==MotionEvent.ACTION_MOVE) {
-            if(joystick){updateJoystick(x,y);return true;}
-            if(turning){input.addTurn((x-lastX)*.0065f);lastX=x;lastY=y;return true;}
+
+        if (action == MotionEvent.ACTION_MOVE) {
+            if (joystickPointerId != -1) {
+                int index = event.findPointerIndex(joystickPointerId);
+                if (index >= 0) updateJoystick(event.getX(index), event.getY(index));
+            }
+            if (lookPointerId != -1) {
+                int index = event.findPointerIndex(lookPointerId);
+                if (index >= 0) {
+                    float x = event.getX(index);
+                    input.addTurn((x - lookLastX) * .0065f);
+                    lookLastX = x;
+                    lookLastY = event.getY(index);
+                }
+            }
+            invalidate();
+            return true;
         }
-        if(action==MotionEvent.ACTION_UP || action==MotionEvent.ACTION_CANCEL) {
-            joystick=false;turning=false;input.clearMovement();return true;
+
+        if (action == MotionEvent.ACTION_POINTER_UP || action == MotionEvent.ACTION_UP) {
+            int pointerId = event.getPointerId(actionIndex);
+            if (pointerId == joystickPointerId) {
+                joystickPointerId = -1;
+                input.forward = 0f;
+                input.strafe = 0f;
+            }
+            if (pointerId == lookPointerId) lookPointerId = -1;
+            if (pointerId == sprintPointerId) {
+                sprintPointerId = -1;
+                input.sprint = false;
+            }
+            if (action == MotionEvent.ACTION_UP) {
+                joystickPointerId = -1;
+                lookPointerId = -1;
+                sprintPointerId = -1;
+                input.clearMovement();
+            }
+            invalidate();
+            return true;
         }
-        invalidate();
+
+        if (action == MotionEvent.ACTION_CANCEL) {
+            joystickPointerId = -1;
+            lookPointerId = -1;
+            sprintPointerId = -1;
+            input.clearMovement();
+            invalidate();
+            return true;
+        }
         return true;
     }
 
