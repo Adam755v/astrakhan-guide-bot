@@ -107,12 +107,12 @@
 </style></head>
 <body>
 <canvas id="view"></canvas><div id="vignette"></div><canvas id="particles"></canvas>
-<div id="top"><div class="brand">✦ PANDÆMONIUM · EXPLORATION ✦</div><div class="objective" id="objective">Найди три фрагмента старой печати</div></div>
+<div id="top"><div class="brand">✦ PANDÆMONIUM · EXPLORATION ✦</div><div class="objective" id="objective">Найди три магических эликсира</div></div>
 <canvas id="minimap" width="212" height="160"></canvas>
-<div id="inventory">ПЕЧАТИ: <b id="count">0 / 3</b></div>
+<div id="inventory">ЭЛИКСИРЫ: <b id="count">0 / 3</b></div>
 <div id="quick"><button id="journalBtn">ЖУРНАЛ</button><button id="audioBtn">ЗВУК: ВЫКЛ</button><button id="saveBtn">СОХРАНИТЬ</button></div><div id="prompt"></div><div id="toast"></div>
 <div id="hostess"><div class="avatar-mount"></div></div>
-<div id="speech"><div id="speaker">Нокса Вейл</div><div id="line">Ты всё-таки пришёл.</div><button id="next">ПРОДОЛЖИТЬ ›</button></div>
+<div id="speech"><div id="speaker">Фамм Суль</div><div id="line">О, гость. Интересно, что ты найдёшь в моём баре?</div><button id="next">ПРОДОЛЖИТЬ ›</button></div>
 <div id="bottom"><div id="status">Ты находишься в <b>Пандемониуме</b>.<br>Осмотрись. Нажми E возле предмета.</div><div id="controls">
 <button class="ctrl" id="up">▲</button><button class="ctrl" id="left">◀</button><button class="ctrl" id="down">▼</button><button class="ctrl" id="right">▶</button><button class="ctrl" id="sprint">БЕГ</button></div></div>
 <button id="interact">E<br>ОСМОТРЕТЬ</button>
@@ -217,7 +217,7 @@ function buildScene(){
  }
  // objects rendered as 3D props until collected
  const get=id=>objects.find(o=>o.id===id);
- for(const id of ["sigil1","sigil2","sigil3"]){const o=get(id);if(!o.taken){box(o.x,.25,o.z,.42,.12,.42,"#51254e","#bb5d9f");octa(o.x,.55,o.z,.21,"#ff76c7")}}
+ for(let i=0;i<3;i++){const o=get(["sigil1","sigil2","sigil3"][i]);if(!o.taken){const glow=["#ff70c4","#9d8aff","#75d9cf"][i];box(o.x,.18,o.z,.46,.12,.46,"#51254e","#bb5d9f");box(o.x,.43,o.z,.25,.38,.25,"#593050",glow);box(o.x,.66,o.z,.15,.12,.15,"#5b345f","#e7b6dc");box(o.x,.75,o.z,.12,.10,.12,"#4a2a53","#d994ca");octa(o.x,.91,o.z,.12,glow)}}
  const m=get("mirror");if(!m.taken){
    box(m.x,1.55,m.z,.95,2.05,.17,"#533050","#ba70a6");
    box(m.x,1.55,m.z-.10,.72,1.76,.05,"#8566a9","#d59bdb");
@@ -288,18 +288,17 @@ function nearest(){let best=null,bd=Infinity;objects.forEach(o=>{if(o.taken||o.e
 function updatePrompt(){const o=nearest();$("prompt").style.opacity=o?"1":"0";$("prompt").textContent=o?"E · "+o.label:"";$("interact").style.display=o?"block":"none";const f=objects[0],near=Math.hypot(f.x-player.x,f.z-player.z)<5.4;$("hostess").classList.toggle("visible",near)}
 function toast(t){$("toast").textContent=t;$("toast").classList.add("on");clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").classList.remove("on"),2100)}
 function setMood(mood="idle"){const a=$("hostess");a.classList.remove("mood-happy","mood-surprised","mood-angry");if(mood!=="idle"&&mood!=="talk")a.classList.add("mood-"+mood)}
-function unusedOldSetMood(mood="idle"){document.querySelectorAll(".avatar").forEach(a=>{a.classList.remove("mood-happy","mood-surprised","mood-angry");if(mood!=="idle"&&mood!=="talk")a.classList.add("mood-"+mood)})}
-function showSpeech(lines,done,mood="talk"){dialogue=lines;dialogueIndex=0;dialogueCallback=done||null;$("speech").classList.add("show");$("speaker").textContent="Фамм Суль";$("line").textContent=dialogue[0];$("hostess").classList.add("talking");;setMood(mood)}
+function showSpeech(lines,done,mood="talk"){dialogue=lines;dialogueIndex=0;dialogueCallback=done||null;$("speech").classList.add("show");$("speaker").textContent="Фамм Суль";$("line").textContent=dialogue[0];$("hostess").classList.add("talking");setMood(mood)}
 function nextLine(){dialogueIndex++;if(dialogueIndex>=dialogue.length){$("speech").classList.remove("show");$("hostess").classList.remove("talking");;setMood("idle");const cb=dialogueCallback;dialogueCallback=null;if(cb)cb();return}$("line").textContent=dialogue[dialogueIndex]}
 $("next").onclick=nextLine;
 function interact(){
  const o=nearest();if(!o)return;
- if(o.id==="hostess"){if(endingUnlocked){showSpeech(["«Ты вернул мне воспоминание, которое я давно потеряла.»","«Пандемониум больше не кажется таким пустым. Спасибо, что не прошёл мимо.»","«Кажется, теперь у нас есть повод открыть ещё одну дверь…»"],()=>{toast("КОНЦОВКА: СВЕТ В ПАНДЕМОНИУМЕ");$("objective").textContent="История завершена · можно исследовать бар дальше";saveGame()},"happy")}else{showSpeech(["«О, новый гость. Любишь тайны?»","«В баре остались фрагменты старой печати. Их не собрать без внимательности.»","«Найди три фрагмента, затем загляни в зеркало у дальней стены.»"],null,"happy")}return}
- if(o.type==="elixir"){o.taken=true;inventory.add(o.id);$("count").textContent=inventory.size+" / 3";buildScene();playTone(760,.1,.04);toast("Найден фрагмент печати · "+inventory.size+"/3");$("status").innerHTML="Ты подобрал <b>фрагмент печати</b>.<br>Осталось найти: "+(3-inventory.size);if(inventory.size===3){$("objective").textContent="Отнеси печать к зеркалу";showSpeech(["«Три фрагмента… Значит, зеркало снова проснётся.»"],null,"surprised")}saveGame();updateJournal();return}
- if(o.id==="mirror"){if(inventory.size<3){showSpeech(["«Зеркало пока молчит.»","«Ему нужна энергия трёх эликсиров.»"],null,"angry")}else{o.taken=true;openSecretRoom();playTone(880,.3,.04);showSpeech(["Серебряная поверхность зеркала покрывается светящимися линиями.","«Вот и всё. Проход был здесь всё это время.»","«Только не удивляйся тому, что найдёшь за дверью.»"],()=>{toast("Потайная комната открыта.");$("objective").textContent="Исследуй потайную комнату";$("status").innerHTML="<b>Потайная комната открыта.</b><br>Найди картину и осколок памяти."},"surprised");saveGame()}return}
+ if(o.id==="hostess"){if(endingUnlocked){showSpeech(["«Ты вернул мне воспоминание, которое я давно потеряла.»","«Пандемониум больше не кажется таким пустым. Спасибо, что не прошёл мимо.»","«Кажется, теперь у нас есть повод открыть ещё одну дверь…»"],()=>{toast("КОНЦОВКА: СВЕТ В ПАНДЕМОНИУМЕ");$("objective").textContent="История завершена · можно исследовать бар дальше";saveGame()},"happy")}else{showSpeech(["«О, новый гость. Любишь тайны?»","«В баре спрятаны три магических эликсира. Они откроют путь к потайной комнате.»","«Найди все три эликсира, а затем подойди к зеркалу у дальней стены.»"],null,"happy")}return}
+ if(o.type==="elixir"){o.taken=true;inventory.add(o.id);$("count").textContent=inventory.size+" / 3";buildScene();playTone(760,.1,.04);toast("Найден магический эликсир · "+inventory.size+"/3");$("status").innerHTML="Ты нашёл <b>магический эликсир</b> — ключ к древнему механизму.<br>Осталось найти: "+(3-inventory.size);if(inventory.size===3){$("objective").textContent="Подключи эликсиры к зеркалу";showSpeech(["«Три эликсира собраны. Теперь можно пробудить зеркало.»"],null,"surprised")}saveGame();updateJournal();return}
+ if(o.id==="mirror"){if(inventory.size<3){showSpeech(["«Зеркало пока молчит.»","«Ему нужна энергия всех трёх эликсиров.»"],null,"angry")}else{o.taken=true;openSecretRoom();playTone(880,.3,.04);showSpeech(["Серебряная поверхность зеркала покрывается светящимися линиями.","«Вот и всё. Проход был здесь всё это время.»","«Только не удивляйся тому, что найдёшь за дверью.»"],()=>{toast("Потайная комната открыта.");$("objective").textContent="Исследуй потайную комнату";$("status").innerHTML="<b>Потайная комната открыта.</b><br>Найди картину и осколок памяти."},"surprised");saveGame()}return}
  if(o.id==="music"){o.taken=true;buildScene();playTone(523,.25,.03);showSpeech(["Музыкальная шкатулка играет короткую, незнакомую мелодию.","«Кажется, она принадлежала прежней хозяйке бара.»"],null,"happy");saveGame();return}
  if(o.id==="book"){o.taken=true;buildScene();toast("На полях книги: «Память не исчезает — она прячется»");$("status").innerHTML="На полях книги написано: <b>«Память не исчезает — она прячется»</b>.";saveGame();updateJournal();return}
- if(o.id==="door"){toast(secretUnlocked?"Дверь открыта. Проходи внутрь.":"Дверь запечатана. Найди три магических эликсира и активируй зеркало.");return}
+ if(o.id==="door"){toast(secretUnlocked?"Дверь открыта. Проходи внутрь.":"Дверь запечатана. Сначала активируй зеркало тремя магическими эликсирами.");return}
  if(o.id==="painting"){o.taken=true;buildScene();showSpeech(["На картине изображена хозяйка бара много лет назад.","«Эта картина… Я думала, её давно сняли со стены.»"],null,"surprised");saveGame();updateJournal();return}
  if(o.id==="memory"){o.taken=true;buildScene();playTone(990,.18,.04);showSpeech(["Осколок памяти вспыхивает мягким голубым светом.","«Теперь я вспомнила. Спасибо, что помог мне.»"],()=>{endingUnlocked=true;$("objective").textContent="Вернись к хозяйке бара";saveGame()}, "happy");saveGame();updateJournal();return}
  if(o.id==="soul"){o.taken=true;buildScene();playTone(720,.22,.035);showSpeech(["Крошечный огонёк взлетает над ладонью и исчезает в воздухе.","«Он был здесь так долго… Хорошо, что ты его освободил.»"],null,"happy");saveGame();updateJournal();return}
@@ -319,7 +318,7 @@ $("start").onclick=()=>{loadGame();$("menu").style.display="none";toast("Доб�
 $("rules").onclick=()=>$("help").style.display="flex";
 $("closeHelp").onclick=()=>$("help").style.display="none";
 
-const SAVE_KEY="veil_bar_save_v3";
+const SAVE_KEY="pgst_famm_save_v1";
 function openSecretRoom(){
  if(secretUnlocked)return;
  secretUnlocked=true;
@@ -388,7 +387,7 @@ function chooseRune(value){
  if(puzzleInput.length===puzzleSequence.length){
   altarSolved=true;endingUnlocked=true;const altar=objects.find(o=>o.id==="altar");if(altar)altar.taken=true;
   closePuzzle();buildScene();saveGame();updateJournal();
-  showSpeech(["Четыре руны вспыхивают одна за другой. Алтарь открывает запечатанный фрагмент истории.","«Ты смог услышать то, что бар пытался забыть. Теперь я помню.»"],()=>{toast("ПЕЧАТЬ ПАМЯТИ ВОССТАНОВЛЕНА");$("objective").textContent="Вернись к Ноксе и поговори с ней."},"happy");
+  showSpeech(["Четыре руны вспыхивают одна за другой. Алтарь открывает запечатанный фрагмент истории.","«Ты смог услышать то, что бар пытался забыть. Теперь я помню.»"],()=>{toast("ПЕЧАТЬ ПАМЯТИ ВОССТАНОВЛЕНА");$("objective").textContent="Вернись к Фамм и поговори с ней."},"happy");
  }else $("puzzlePrompt").textContent="Верно. Осталось символов: "+(puzzleSequence.length-puzzleInput.length);
 }
 $("puzzleChoices").querySelectorAll("button").forEach(b=>b.onclick=()=>chooseRune(Number(b.dataset.rune)));
