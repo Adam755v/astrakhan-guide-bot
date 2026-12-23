@@ -2,7 +2,7 @@
 
 A first-person fantasy exploration game built in Java and OpenGL ES 2.0. Rendering, input, character state, dialogue, puzzle logic and save data run natively on Android. There is no WebView or browser game layer.
 
-## Native engine (v0.16.0)
+## Native engine (v0.17.0)
 
 - `MainActivity`: immersive landscape mode, Android lifecycle and pause/resume.
 - `GameSurfaceView`: continuous OpenGL ES 2.0 rendering surface.
@@ -13,7 +13,7 @@ A first-person fantasy exploration game built in Java and OpenGL ES 2.0. Renderi
 - `CharacterAnimator`: idle, listening, talk, greet, wave, think, laugh, point, nod, shrug, surprise, annoyed, worried, celebrate, shy and inspect states.
 - `CharacterSpriteAtlas`: optional frame-based animation player with per-frame timing and loop/one-shot playback.
 - `famm_portrait.webp`: in-world still fallback.
-- `famm_dialogue.webp`: portrait crop from the image supplied for this project, shown on the menu and beside dialogue.
+- `famm_dialogue.webp`: dialogue/menu portrait crop.
 
 ## Story loop
 
@@ -23,7 +23,7 @@ A first-person fantasy exploration game built in Java and OpenGL ES 2.0. Renderi
 4. Discover the painting, memory shard and small light-spirit.
 5. Solve the three-symbol rune sequence and return to Famm.
 
-The sigils are quest markers and cannot be consumed. The project is focused on exploration, character conversation and a symbolic puzzle.
+The sigils are non-consumable quest objects. The game loop is focused on exploration, character conversation and a symbolic puzzle.
 
 ## Sprite atlas import
 
@@ -34,7 +34,28 @@ To enable frame-by-frame character art, place these files in `app/src/main/asset
 
 Each animation key must match a `CharacterAnimator.Clip` name. Every frame contains `x`, `y`, `w`, `h`, and optional `durationMs`. Animations can loop or play once. Missing clips fall back to IDLE; a missing or invalid atlas falls back to the portrait.
 
-**Honest asset status:** the supplied illustration is a static portrait, not an animation sheet. The atlas player is implemented, but this repository still has no full frame-by-frame artwork. The template rectangles are examples only. Famm therefore still uses the single portrait image until real, suitable animation frames are supplied.
+**Honest animation status:** the portrait is a still image, not a frame-by-frame animation sheet. The atlas player is implemented, but this repository still has no full animation artwork. Famm therefore still uses the single portrait until suitable frames are supplied.
+
+## Character gallery (v0.17.0)
+
+- A separate native Android gallery opens from the title screen.
+- Multi-select image import uses Android's system document picker.
+- Imported files remain available after closing the app when the document provider supports persisted read permission.
+- Category filters are generated from the catalogue: portraits, expressions, poses, official art, fan art and any custom category entered by the user.
+- Tap a card for full-screen viewing.
+- Long-press an imported card to edit its title, artist, source URL, category and permission/usage note, or remove its card from the gallery. The original file on the device is not deleted.
+- Preview images are downsampled to reduce memory use; the full-screen viewer uses a larger preview.
+- The bundled catalogue is `app/src/main/assets/gallery/index.json`; each item records its file, title, author, source, category, permission note and optional note.
+- The gallery is a passive artwork viewer. It does not implement real-money betting, gambling services, or consumption of substances.
+
+External image files are not silently copied into this repository. Add the source files you have cleared from the device picker, then fill in the author, source and permission note for each image. The gallery does not scrape websites or extract assets from another application.
+
+## Reference pages
+
+- Alliance Arts' current fan-content guidance: https://alliance-arts.co.jp/en/news-detail/2794/
+- Alliance Arts' Japanese reference/materials page: https://alliance-arts.co.jp/news-detail/2793/
+
+These pages are source references only; the app does not download or bundle their artwork automatically.
 
 ## Controls
 
@@ -47,23 +68,4 @@ Each animation key must match a `CharacterAnimator.Clip` name. Every frame conta
 
 ## Build
 
-GitHub Actions runs `gradle clean assembleDebug` with Java 17 and Android SDK 35. The debug APK artifact is named `Pandemonium-Native-Android-debug-v0.16.0`.
-
-
-## Character gallery (v0.16.0)
-
-- A separate native Android gallery opens from the title screen.
-- Cards show image, title, category and author/credit line.
-- Tap a card to view the image full-screen with its source and notes.
-- The gallery reads `app/src/main/assets/gallery/index.json` and corresponding local files.
-- Keep this catalogue limited to artwork that is appropriate for the intended age rating and cleared for this project. External artist work should retain its source and credit; this project does not scrape or redistribute third-party galleries.
-
-
-## Gallery updates (v0.16.0)
-
-- The native Famm gallery can import multiple images using Android's system file picker.
-- Imported images remain available after closing the app through persisted document permissions and local metadata.
-- Long-press an imported card to edit its title, artist, source and category.
-- Large images are downsampled for gallery previews to reduce memory use.
-- No network scraping is performed by the app; only local files selected by the user are added.
-- Keep the gallery limited to material appropriate for the intended age rating and cleared for use. Do not add images depicting alcohol use or gambling.
+GitHub Actions runs `gradle clean assembleDebug` with Java 17 and Android SDK 35. The debug APK artifact is named `Pandemonium-Native-Android-debug-v0.17.0`.

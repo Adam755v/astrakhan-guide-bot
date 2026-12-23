@@ -19,6 +19,7 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.widget.EditText;
 import android.widget.GridLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -28,21 +29,18 @@ import android.widget.Toast;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
-/**
- * Native Famm portrait/reference gallery.
- * Bundled items are read from assets/gallery/index.json.
- * Additional locally-held, cleared artwork can be added with Android's system document picker.
- * Creator and source metadata are stored with each imported item.
- */
+/** Native Famm art gallery with multi-select import and persistent attribution metadata. */
 public final class GalleryActivity extends Activity {
     private static final int REQUEST_IMAGES = 4207;
     private static final String PREFS = "famm_gallery";
     private static final String IMPORTS = "local_imports";
+    private static final String ALL = "Все материалы";
 
     private final int bg = Color.rgb(10, 5, 18);
     private final int panel = Color.rgb(29, 16, 43);
@@ -50,7 +48,8 @@ public final class GalleryActivity extends Activity {
     private final int pale = Color.rgb(248, 226, 244);
     private final int muted = Color.rgb(185, 157, 190);
     private int density;
-    private LinearLayout cards;
+    private LinearLayout content;
+    private String selectedCategory = ALL;
     private final List<GalleryItem> items = new ArrayList<>();
 
     private static final class GalleryItem {
@@ -60,12 +59,14 @@ public final class GalleryActivity extends Activity {
         String author;
         String source;
         String category;
+        String permissionNote;
         String note;
+        boolean imported;
     }
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        density = Math.max(1, (int)getResources().getDisplayMetrics().density);
+        density = Math.max(1, (int) getResources().getDisplayMetrics().density);
         getWindow().setStatusBarColor(bg);
         getWindow().setNavigationBarColor(bg);
         getWindow().getDecorView().setSystemUiVisibility(
@@ -79,16 +80,12 @@ public final class GalleryActivity extends Activity {
         buildScreen();
     }
 
-    private int d(int v) { return v * density; }
+    private int d(int value) { return value * density; }
 
     private void loadCatalogue() {
         items.clear();
         try (InputStream in = getAssets().open("gallery/index.json")) {
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            byte[] buffer = new byte[4096];
-            int n;
-            while ((n = in.read(buffer)) > 0) out.write(buffer, 0, n);
-            JSONArray array = new JSONArray(out.toString("UTF-8"));
+            JSONArray array = new JSONArray(readText(in));
             for (int i = 0; i < array.length(); i++) {
                 JSONObject o = array.optJSONObject(i);
                 if (o == null) continue;
@@ -98,11 +95,13 @@ public final class GalleryActivity extends Activity {
                 item.author = o.optString("author", "Автор не указан");
                 item.source = o.optString("source", "Источник не указан");
                 item.category = o.optString("category", "Портреты");
+                item.permissionNote = o.optString("permission", "");
                 item.note = o.optString("note", "");
+                item.imported = false;
                 if (!item.file.isEmpty() && isSafeAssetName(item.file)) items.add(item);
             }
         } catch (Exception ignored) {
-            // Keep the locally imported collection available even if the bundled index is absent.
+            // Locally imported materials remain available if the bundled catalogue is missing.
         }
 
         try {
@@ -118,12 +117,22 @@ public final class GalleryActivity extends Activity {
                 item.author = o.optString("author", "Автор не указан");
                 item.source = o.optString("source", "Добавлено с устройства");
                 item.category = o.optString("category", "Пользовательские материалы");
+                item.permissionNote = o.optString("permission", "");
                 item.note = o.optString("note", "");
+                item.imported = true;
                 if (!item.uri.isEmpty()) items.add(item);
             }
         } catch (Exception ignored) {
-            // Corrupt local metadata must not prevent the gallery from opening.
+            // Invalid local metadata must not prevent the gallery from opening.
         }
+    }
+
+    private String readText(InputStream in) throws Exception {
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        byte[] buffer = new byte[4096];
+        int n;
+        while ((n = in.read(buffer)) > 0) out.write(buffer, 0, n);
+        return out.toString("UTF-8");
     }
 
     private boolean isSafeAssetName(String name) {
@@ -148,14 +157,14 @@ public final class GalleryActivity extends Activity {
 
         TextView add = text("＋ ДОБАВИТЬ", 11, pale, true);
         add.setGravity(Gravity.CENTER);
-        add.setPadding(d(10), d(9), d(10), d(9));
+        add.setPadding(d(12), d(9), d(12), d(9));
         add.setBackground(shape(0xFF482344, 0xFFE78FC5, 12));
         add.setOnClickListener(v -> importImages());
         LinearLayout.LayoutParams addLp = new LinearLayout.LayoutParams(-2, -2);
         addLp.setMargins(d(7), 0, d(7), 0);
         top.addView(add, addLp);
 
-        TextView count = text(items.size() + " ШТ.", 10, muted, true);
+        TextView count = text(items.size() + " МАТЕРИАЛОВ", 10, muted, true);
         count.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
         top.addView(count, new LinearLayout.LayoutParams(0, -1, 1));
         root.addView(top, new LinearLayout.LayoutParams(-1, d(42)));
@@ -165,69 +174,108 @@ public final class GalleryActivity extends Activity {
         heading.setPadding(0, d(13), 0, 0);
         root.addView(heading);
 
-        TextView sub = text("ПОРТРЕТЫ · ВЫРАЖЕНИЯ · ДЕТАЛИ КОСТЮМА", 10, muted, true);
+        TextView sub = text("ПОРТРЕТЫ  ·  ВЫРАЖЕНИЯ  ·  ПОЗЫ  ·  ИЛЛЮСТРАЦИИ", 10, muted, true);
         sub.setPadding(0, d(4), 0, d(5));
         root.addView(sub);
 
-        TextView hint = text("Добавляй только подходящие изображения с разрешением автора. Долгое нажатие на карточку — сведения об авторе и источнике.", 10, muted, false);
-        hint.setPadding(0, 0, 0, d(12));
+        TextView hint = text(
+                "Выбирай несколько изображений сразу. Долгое нажатие на карточку открывает сведения, авторство и примечание о разрешении.",
+                10, muted, false);
+        hint.setPadding(0, 0, 0, d(10));
         root.addView(hint);
+
+        HorizontalScrollView filtersScroll = new HorizontalScrollView(this);
+        filtersScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout filters = new LinearLayout(this);
+        filters.setOrientation(LinearLayout.HORIZONTAL);
+        Set<String> categories = new LinkedHashSet<>();
+        categories.add(ALL);
+        for (GalleryItem item : items) categories.add(item.category);
+        if (!categories.contains(selectedCategory)) selectedCategory = ALL;
+        for (String category : categories) {
+            TextView chip = text(category, 10,
+                    selectedCategory.equals(category) ? bg : pale, true);
+            chip.setGravity(Gravity.CENTER);
+            chip.setPadding(d(13), d(8), d(13), d(8));
+            chip.setBackground(shape(selectedCategory.equals(category) ? pink : panel,
+                    selectedCategory.equals(category) ? pink : 0xFF65466C, 18));
+            LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(-2, -2);
+            chipLp.setMargins(0, 0, d(7), d(10));
+            filters.addView(chip, chipLp);
+            chip.setOnClickListener(v -> {
+                selectedCategory = category;
+                buildScreen();
+            });
+        }
+        filtersScroll.addView(filters);
+        root.addView(filtersScroll, new LinearLayout.LayoutParams(-1, -2));
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
-        cards = new LinearLayout(this);
-        cards.setOrientation(LinearLayout.VERTICAL);
-        scroll.addView(cards, new ScrollView.LayoutParams(-1, -2));
+        content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(content, new ScrollView.LayoutParams(-1, -2));
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
 
-        if (items.isEmpty()) {
-            TextView empty = text("Пока нет изображений. Нажми «Добавить» и выбери несколько файлов из памяти устройства.", 14, pale, false);
+        List<GalleryItem> visible = new ArrayList<>();
+        for (GalleryItem item : items) {
+            if (ALL.equals(selectedCategory) || selectedCategory.equals(item.category)) {
+                visible.add(item);
+            }
+        }
+        if (visible.isEmpty()) {
+            String message = items.isEmpty()
+                    ? "Галерея пока пуста. Нажми «Добавить», чтобы выбрать несколько изображений с устройства."
+                    : "В этой категории пока нет изображений.";
+            TextView empty = text(message, 14, pale, false);
             empty.setPadding(d(18), d(24), d(18), d(24));
             empty.setBackground(shape(panel, 0xFF65466C, 16));
-            cards.addView(empty);
+            content.addView(empty);
         } else {
             GridLayout grid = new GridLayout(this);
             grid.setColumnCount(2);
             grid.setUseDefaultMargins(false);
             int screenW = getResources().getDisplayMetrics().widthPixels;
-            int cardW = Math.max(d(150), (screenW - d(62)) / 2);
-            for (GalleryItem item : items) {
-                grid.addView(makeCard(item, cardW), new GridLayout.LayoutParams());
+            int cardW = Math.max(d(132), (screenW - d(62)) / 2);
+            for (GalleryItem item : visible) {
+                View card = makeCard(item);
+                GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
+                lp.width = cardW;
+                lp.height = GridLayout.LayoutParams.WRAP_CONTENT;
+                lp.setMargins(d(3), d(4), d(3), d(9));
+                grid.addView(card, lp);
             }
-            cards.addView(grid, new LinearLayout.LayoutParams(-1, -2));
+            content.addView(grid, new LinearLayout.LayoutParams(-1, -2));
         }
 
-        TextView footer = text("ФАН-ГАЛЕРЕЯ · НЕОФИЦИАЛЬНЫЙ ПРОЕКТ", 9, muted, true);
+        TextView footer = text("ФАН-ГАЛЕРЕЯ  ·  НЕОФИЦИАЛЬНЫЙ ПРОЕКТ", 9, muted, true);
         footer.setGravity(Gravity.CENTER);
         footer.setPadding(0, d(10), 0, 0);
         root.addView(footer);
         setContentView(root);
     }
 
-    private View makeCard(GalleryItem item, int width) {
+    private View makeCard(GalleryItem item) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(d(8), d(8), d(8), d(10));
         card.setBackground(shape(panel, 0xFF67436D, 16));
 
-        GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
-        lp.width = width - d(9);
-        lp.height = -2;
-        lp.setMargins(d(3), d(4), d(3), d(9));
-        card.setLayoutParams(lp);
-
         ImageView image = new ImageView(this);
         image.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        Bitmap bitmap = loadBitmap(item);
-        if (bitmap != null) image.setImageBitmap(bitmap);
+        Bitmap preview = loadBitmap(item, 640);
+        if (preview != null) image.setImageBitmap(preview);
+        image.setContentDescription(item.title);
         image.setBackground(shape(Color.rgb(20, 12, 28), 0xFF8A5A87, 12));
         card.addView(image, new LinearLayout.LayoutParams(-1, d(190)));
 
         TextView title = text(item.title, 15, pale, true);
+        title.setMaxLines(2);
         title.setPadding(d(4), d(9), d(4), d(2));
         card.addView(title);
 
         TextView category = text(item.category.toUpperCase(), 9, pink, true);
+        category.setMaxLines(1);
         category.setPadding(d(4), d(1), d(4), d(1));
         card.addView(category);
 
@@ -236,13 +284,32 @@ public final class GalleryActivity extends Activity {
         author.setPadding(d(4), d(4), d(4), 0);
         card.addView(author);
 
-        card.setOnClickListener(v -> showViewer(item, bitmap));
+        card.setOnClickListener(v -> showViewer(item));
         card.setOnLongClickListener(v -> {
-            if (item.uri != null && !item.uri.isEmpty()) editMetadata(item);
-            else Toast.makeText(this, "Встроенные карточки редактируются в каталоге проекта.", Toast.LENGTH_SHORT).show();
+            showCardOptions(item);
             return true;
         });
         return card;
+    }
+
+    private void showCardOptions(GalleryItem item) {
+        if (!item.imported) {
+            new AlertDialog.Builder(this)
+                    .setTitle(item.title)
+                    .setItems(new String[]{"Просмотреть", "Сведения об источнике"}, (dialog, which) -> {
+                        if (which == 0) showViewer(item);
+                        else showDetails(item);
+                    }).show();
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(item.title)
+                .setItems(new String[]{"Просмотреть", "Изменить сведения", "Убрать из галереи"},
+                        (dialog, which) -> {
+                            if (which == 0) showViewer(item);
+                            else if (which == 1) editMetadata(item);
+                            else if (which == 2) confirmRemove(item);
+                        }).show();
     }
 
     private void importImages() {
@@ -265,23 +332,24 @@ public final class GalleryActivity extends Activity {
                 Uri uri = data.getClipData().getItemAt(i).getUri();
                 if (saveImportedUri(uri)) added++;
             }
-        } else if (data.getData() != null) {
-            if (saveImportedUri(data.getData())) added++;
+        } else if (data.getData() != null && saveImportedUri(data.getData())) {
+            added++;
         }
 
         if (added > 0) {
             Toast.makeText(this, "Добавлено изображений: " + added, Toast.LENGTH_SHORT).show();
             loadCatalogue();
             buildScreen();
+        } else {
+            Toast.makeText(this, "Новые изображения не добавлены.", Toast.LENGTH_SHORT).show();
         }
     }
 
     private boolean saveImportedUri(Uri uri) {
         if (uri == null) return false;
         String value = uri.toString();
-        JSONArray array;
         try {
-            array = new JSONArray(getSharedPreferences(PREFS, MODE_PRIVATE)
+            JSONArray array = new JSONArray(getSharedPreferences(PREFS, MODE_PRIVATE)
                     .getString(IMPORTS, "[]"));
             for (int i = 0; i < array.length(); i++) {
                 JSONObject old = array.optJSONObject(i);
@@ -292,17 +360,17 @@ public final class GalleryActivity extends Activity {
                 getContentResolver().takePersistableUriPermission(
                         uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
             } catch (SecurityException ignored) {
-                // Some document providers grant a transient URI; keep it for this session.
+                // Some document providers grant only a temporary read permission.
             }
 
-            String name = queryDisplayName(uri);
             JSONObject item = new JSONObject();
             item.put("uri", value);
-            item.put("title", stripExtension(name));
+            item.put("title", stripExtension(queryDisplayName(uri)));
             item.put("author", "Автор не указан");
             item.put("source", "Добавлено с устройства");
             item.put("category", "Пользовательские материалы");
-            item.put("note", "Долгое нажатие на карточку позволяет заполнить автора и источник.");
+            item.put("permission", "");
+            item.put("note", "");
             array.put(item);
             getSharedPreferences(PREFS, MODE_PRIVATE).edit()
                     .putString(IMPORTS, array.toString()).apply();
@@ -319,9 +387,8 @@ public final class GalleryActivity extends Activity {
                 int column = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
                 if (column >= 0) return cursor.getString(column);
             }
-        } catch (Exception ignored) {
-        }
-        return "Изображение";
+        } catch (Exception ignored) { }
+        return "Изображение Famm";
     }
 
     private String stripExtension(String value) {
@@ -336,22 +403,26 @@ public final class GalleryActivity extends Activity {
         form.setPadding(d(18), d(8), d(18), d(4));
 
         EditText title = field("Название", item.title);
-        EditText author = field("Автор", item.author);
+        EditText author = field("Автор / художник", item.author);
         EditText source = field("Источник / ссылка", item.source);
         EditText category = field("Категория", item.category);
+        EditText permission = field("Разрешение / примечание", item.permissionNote);
         form.addView(title);
         form.addView(author);
         form.addView(source);
         form.addView(category);
+        form.addView(permission);
 
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(form);
         new AlertDialog.Builder(this)
                 .setTitle("Сведения об изображении")
-                .setView(form)
+                .setView(scroll)
                 .setNegativeButton("Отмена", null)
                 .setPositiveButton("Сохранить", (dialog, which) -> {
                     updateImportedMetadata(item.uri, title.getText().toString(),
                             author.getText().toString(), source.getText().toString(),
-                            category.getText().toString());
+                            category.getText().toString(), permission.getText().toString());
                     loadCatalogue();
                     buildScreen();
                 })
@@ -370,7 +441,7 @@ public final class GalleryActivity extends Activity {
     }
 
     private void updateImportedMetadata(String uri, String title, String author,
-                                        String source, String category) {
+                                        String source, String category, String permission) {
         try {
             JSONArray array = new JSONArray(getSharedPreferences(PREFS, MODE_PRIVATE)
                     .getString(IMPORTS, "[]"));
@@ -381,6 +452,7 @@ public final class GalleryActivity extends Activity {
                 o.put("author", nonEmpty(author, "Автор не указан"));
                 o.put("source", nonEmpty(source, "Источник не указан"));
                 o.put("category", nonEmpty(category, "Пользовательские материалы"));
+                o.put("permission", permission == null ? "" : permission.trim());
                 break;
             }
             getSharedPreferences(PREFS, MODE_PRIVATE).edit()
@@ -394,43 +466,75 @@ public final class GalleryActivity extends Activity {
         return value == null || value.trim().isEmpty() ? fallback : value.trim();
     }
 
-    private Bitmap loadBitmap(GalleryItem item) {
-        if (item.uri != null && !item.uri.isEmpty()) {
-            try (InputStream in = getContentResolver().openInputStream(Uri.parse(item.uri))) {
-                return decodeSampled(in);
-            } catch (Exception ignored) {
-                return null;
+    private void confirmRemove(GalleryItem item) {
+        new AlertDialog.Builder(this)
+                .setTitle("Убрать изображение?")
+                .setMessage("Карточка будет удалена из галереи. Оригинальный файл на устройстве останется.")
+                .setNegativeButton("Отмена", null)
+                .setPositiveButton("Убрать", (dialog, which) -> {
+                    removeImportedUri(item.uri);
+                    loadCatalogue();
+                    buildScreen();
+                })
+                .show();
+    }
+
+    private void removeImportedUri(String uri) {
+        try {
+            JSONArray old = new JSONArray(getSharedPreferences(PREFS, MODE_PRIVATE)
+                    .getString(IMPORTS, "[]"));
+            JSONArray next = new JSONArray();
+            for (int i = 0; i < old.length(); i++) {
+                JSONObject o = old.optJSONObject(i);
+                if (o == null) continue;
+                if (uri.equals(o.optString("uri"))) {
+                    try {
+                        getContentResolver().releasePersistableUriPermission(
+                                Uri.parse(uri), Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    } catch (Exception ignored) { }
+                } else {
+                    next.put(o);
+                }
             }
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                    .putString(IMPORTS, next.toString()).apply();
+        } catch (Exception ignored) {
+            Toast.makeText(this, "Не удалось убрать изображение.", Toast.LENGTH_SHORT).show();
         }
-        try (InputStream in = getAssets().open("gallery/" + item.file)) {
-            return decodeSampled(in);
+    }
+
+    private InputStream openImageStream(GalleryItem item) throws Exception {
+        if (item.imported) return getContentResolver().openInputStream(Uri.parse(item.uri));
+        return getAssets().open("gallery/" + item.file);
+    }
+
+    /** Decode in two passes and cap the longest side to avoid loading full-size originals into each card. */
+    private Bitmap loadBitmap(GalleryItem item, int maxSide) {
+        try (InputStream boundsStream = openImageStream(item)) {
+            if (boundsStream == null) return null;
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            BitmapFactory.decodeStream(boundsStream, null, bounds);
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
+
+            int sample = 1;
+            while (bounds.outWidth / sample > maxSide || bounds.outHeight / sample > maxSide) {
+                sample *= 2;
+            }
+            try (InputStream imageStream = openImageStream(item)) {
+                if (imageStream == null) return null;
+                BitmapFactory.Options options = new BitmapFactory.Options();
+                options.inSampleSize = sample;
+                options.inPreferredConfig = Bitmap.Config.RGB_565;
+                return BitmapFactory.decodeStream(imageStream, null, options);
+            }
         } catch (Exception ignored) {
             return null;
         }
     }
 
-    private Bitmap decodeSampled(InputStream source) throws Exception {
-        if (source == null) return null;
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        byte[] buffer = new byte[8192];
-        int n;
-        while ((n = source.read(buffer)) > 0) bytes.write(buffer, 0, n);
-        byte[] data = bytes.toByteArray();
-
-        BitmapFactory.Options bounds = new BitmapFactory.Options();
-        bounds.inJustDecodeBounds = true;
-        BitmapFactory.decodeByteArray(data, 0, data.length, bounds);
-        int sample = 1;
-        while (bounds.outWidth / sample > 2048 || bounds.outHeight / sample > 2048) {
-            sample *= 2;
-        }
-        BitmapFactory.Options options = new BitmapFactory.Options();
-        options.inSampleSize = sample;
-        options.inScaled = false;
-        return BitmapFactory.decodeByteArray(data, 0, data.length, options);
-    }
-
-    private void showViewer(GalleryItem item, Bitmap bitmap) {
+    private void showViewer(GalleryItem item) {
+        Bitmap bitmap = loadBitmap(item, 2048);
         if (bitmap == null) {
             Toast.makeText(this, "Не удалось открыть файл. Возможно, он был перемещён.", Toast.LENGTH_LONG).show();
             return;
@@ -438,10 +542,10 @@ public final class GalleryActivity extends Activity {
 
         Dialog dialog = new Dialog(this);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        LinearLayout content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(d(14), d(14), d(14), d(14));
-        content.setBackground(shape(bg, 0xFF8E5C8D, 18));
+        LinearLayout contentView = new LinearLayout(this);
+        contentView.setOrientation(LinearLayout.VERTICAL);
+        contentView.setPadding(d(14), d(14), d(14), d(14));
+        contentView.setBackground(shape(bg, 0xFF8E5C8D, 18));
 
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
@@ -451,7 +555,7 @@ public final class GalleryActivity extends Activity {
         close.setPadding(d(12), d(6), d(6), d(6));
         close.setOnClickListener(v -> dialog.dismiss());
         top.addView(close);
-        content.addView(top);
+        contentView.addView(top);
 
         ImageView full = new ImageView(this);
         full.setImageBitmap(bitmap);
@@ -459,27 +563,68 @@ public final class GalleryActivity extends Activity {
         full.setScaleType(ImageView.ScaleType.FIT_CENTER);
         LinearLayout.LayoutParams imageLp = new LinearLayout.LayoutParams(-1, 0, 1);
         imageLp.setMargins(0, d(10), 0, d(10));
-        content.addView(full, imageLp);
+        contentView.addView(full, imageLp);
 
-        content.addView(text(item.author, 12, pale, true));
+        contentView.addView(text(item.author, 12, pale, true));
+        TextView category = text(item.category, 10, pink, true);
+        category.setPadding(0, d(3), 0, 0);
+        contentView.addView(category);
         TextView source = text(item.source, 10, muted, false);
         source.setPadding(0, d(4), 0, 0);
-        content.addView(source);
-        if (!item.note.isEmpty()) {
+        contentView.addView(source);
+
+        if (item.permissionNote != null && !item.permissionNote.isEmpty()) {
+            TextView permission = text("Разрешение: " + item.permissionNote, 10, muted, false);
+            permission.setPadding(0, d(4), 0, 0);
+            contentView.addView(permission);
+        }
+        if (item.note != null && !item.note.isEmpty()) {
             TextView note = text(item.note, 10, muted, false);
             note.setPadding(0, d(4), 0, 0);
-            content.addView(note);
+            contentView.addView(note);
+        }
+        if (isWebUrl(item.source)) {
+            TextView open = text("ОТКРЫТЬ ИСТОЧНИК ↗", 10, pink, true);
+            open.setPadding(0, d(8), 0, 0);
+            open.setOnClickListener(v -> openSource(item.source));
+            contentView.addView(open);
         }
 
-        dialog.setContentView(content);
-        Window w = dialog.getWindow();
-        if (w != null) {
-            w.setBackgroundDrawableResource(android.R.color.transparent);
-            w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-        }
+        dialog.setContentView(contentView);
         dialog.show();
-        if (w != null) w.setLayout(WindowManager.LayoutParams.MATCH_PARENT,
-                WindowManager.LayoutParams.MATCH_PARENT);
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawableResource(android.R.color.transparent);
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,
+                    WindowManager.LayoutParams.MATCH_PARENT);
+        }
+    }
+
+    private void showDetails(GalleryItem item) {
+        StringBuilder details = new StringBuilder();
+        details.append("Автор: ").append(item.author);
+        details.append("\nИсточник: ").append(item.source);
+        if (item.permissionNote != null && !item.permissionNote.isEmpty()) {
+            details.append("\nРазрешение: ").append(item.permissionNote);
+        }
+        new AlertDialog.Builder(this).setTitle(item.title)
+                .setMessage(details.toString()).setPositiveButton("Закрыть", null).show();
+    }
+
+    private boolean isWebUrl(String value) {
+        if (value == null) return false;
+        String lower = value.trim().toLowerCase(java.util.Locale.ROOT);
+        return lower.startsWith("https://") || lower.startsWith("http://");
+    }
+
+    private void openSource(String value) {
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(value.trim()));
+            startActivity(intent);
+        } catch (Exception ignored) {
+            Toast.makeText(this, "Не удалось открыть источник.", Toast.LENGTH_SHORT).show();
+        }
     }
 
     private TextView text(String value, int size, int color, boolean bold) {
