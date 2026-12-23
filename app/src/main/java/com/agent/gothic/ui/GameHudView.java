@@ -81,6 +81,7 @@ public final class GameHudView extends View {
         c.drawText(world.getObjective(),d(26),d(47),p);
 
         drawJoystick(c);
+        drawLookPad(c);
         sprintRect.set(width-d(194),height-d(84),width-d(108),height-d(20));
         panel(c,sprintRect,0xB92D1939,0xFFBD81BE);
         p.setTextAlign(Paint.Align.CENTER);p.setTextSize(d(10));p.setColor(0xFFFFE7F5);
@@ -117,6 +118,31 @@ public final class GameHudView extends View {
         p.setStyle(Paint.Style.FILL);p.setTextAlign(Paint.Align.CENTER);
         p.setTextSize(d(12));p.setColor(0xFFFFEAF7);
         c.drawText("✥",cx,cy+d(4),p);
+    }
+
+    private void drawLookPad(Canvas c) {
+        float cx = width - d(306), cy = height - d(78), r = d(42);
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(0x33281839);
+        c.drawCircle(cx, cy, r, p);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(d(1.7f));
+        p.setColor(0x668E6D9D);
+        c.drawCircle(cx, cy, r, p);
+        p.setColor(0x557A527F);
+        c.drawCircle(cx, cy, d(25), p);
+        p.setStyle(Paint.Style.FILL);
+        p.setTextAlign(Paint.Align.CENTER);
+        p.setTextSize(d(8));
+        p.setColor(0xFFD8BBD9);
+        c.drawText("ОБЗОР", cx, cy + d(3), p);
+    }
+
+    private void releaseGamePointers() {
+        joystickPointerId = -1;
+        lookPointerId = -1;
+        sprintPointerId = -1;
+        input.clearMovement();
     }
 
     private void drawDialogue(Canvas c) {
@@ -187,16 +213,19 @@ public final class GameHudView extends View {
         final int actionIndex = event.getActionIndex();
 
         if (world.isMenu()) {
+            releaseGamePointers();
             if (action == MotionEvent.ACTION_UP && startRect.contains(event.getX(), event.getY())) world.startGame();
             invalidate();
             return true;
         }
         if (world.isPaused()) {
+            releaseGamePointers();
             if (action == MotionEvent.ACTION_UP && continueRect.contains(event.getX(), event.getY())) world.resumeGame();
             invalidate();
             return true;
         }
         if (world.isPuzzleOpen()) {
+            releaseGamePointers();
             if (action == MotionEvent.ACTION_UP) {
                 float x = event.getX(), y = event.getY();
                 for (int i = 0; i < 3; i++) if (runeRects[i].contains(x, y)) world.chooseRune(i);
@@ -205,6 +234,7 @@ public final class GameHudView extends View {
             return true;
         }
         if (world.hasDialogue()) {
+            releaseGamePointers();
             if (action == MotionEvent.ACTION_UP) world.advanceDialogue();
             invalidate();
             return true;
@@ -217,6 +247,7 @@ public final class GameHudView extends View {
 
             if (interactRect.contains(x, y)) {
                 world.interact();
+                if (world.hasDialogue() || world.isPuzzleOpen() || world.isPaused()) releaseGamePointers();
                 invalidate();
                 return true;
             }
@@ -281,10 +312,7 @@ public final class GameHudView extends View {
         }
 
         if (action == MotionEvent.ACTION_CANCEL) {
-            joystickPointerId = -1;
-            lookPointerId = -1;
-            sprintPointerId = -1;
-            input.clearMovement();
+            releaseGamePointers();
             invalidate();
             return true;
         }

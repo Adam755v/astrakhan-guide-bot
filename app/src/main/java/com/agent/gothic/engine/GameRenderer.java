@@ -8,6 +8,10 @@ import android.opengl.GLSurfaceView;
 import android.opengl.GLUtils;
 import android.opengl.Matrix;
 import java.io.InputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
@@ -17,10 +21,13 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
     private final GameWorld world;
     private final GameInput input;
     private int width = 1, height = 1;
-    private int colorProgram, spriteProgram, portraitTexture;
+    private int colorProgram, spriteProgram, portraitTexture, fullBodyProgram, fullBodyTexture;
     private int aPos, aNormal, uMvp, uColor;
     private int sPos, sUv, sSampler, sAlpha;
-    private FloatBuffer cubeBuffer, spriteBuffer;
+    private int fbPos, fbUv, fbMvp, fbSampler, fbAlpha;
+    private FloatBuffer cubeBuffer, spriteBuffer, fullBodyBuffer;
+    private volatile Bitmap fullBodyPending;
+    private volatile boolean fullBodyLoadStarted;
     private final float[] projection = new float[16];
     private final float[] view = new float[16];
     private final float[] viewProjection = new float[16];
@@ -45,12 +52,24 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
             "precision mediump float; uniform sampler2D uTexture; uniform float uAlpha; varying vec2 vUv;" +
             "void main(){ vec4 c=texture2D(uTexture,vUv); gl_FragColor=vec4(c.rgb,c.a*uAlpha); }";
 
+    private static final String FULL_BODY_VERTEX =
+            "attribute vec3 aWorldPosition; attribute vec2 aUv; uniform mat4 uMvp; varying vec2 vUv;" +
+            "void main(){ vUv=aUv; gl_Position=uMvp*vec4(aWorldPosition,1.0); }";
+    private static final String FULL_BODY_FRAGMENT =
+            "precision mediump float; uniform sampler2D uTexture; uniform float uAlpha; varying vec2 vUv;" +
+            "void main(){ vec4 c=texture2D(uTexture,vUv); " +
+            "float whiteBg=step(0.935,c.r)*step(0.935,c.g)*step(0.935,c.b); " +
+            "float a=c.a*(1.0-whiteBg)*uAlpha; if(a<0.035) discard; gl_FragColor=vec4(c.rgb,a); }";
+    private static final String FULL_BODY_SHEET_URL =
+            "https://livedoor.blogimg.jp/hatima/imgs/d/5/d52cb015.png";
+
     public GameRenderer(Context context, GameWorld world, GameInput input) {
         this.context = context.getApplicationContext();
         this.world = world;
         this.input = input;
         cubeBuffer = makeCube();
         spriteBuffer = ByteBuffer.allocateDirect(4 * 4 * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
+        fullBodyBuffer = ByteBuffer.allocateDirect(4 * 5 * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
     }
 
     @Override public void onSurfaceCreated(javax.microedition.khronos.opengles.GL10 gl,
@@ -60,6 +79,12 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         GLES20.glDepthFunc(GLES20.GL_LEQUAL);
         colorProgram = buildProgram(VERTEX, FRAGMENT);
         spriteProgram = buildProgram(SPRITE_VERTEX, SPRITE_FRAGMENT);
+        fullBodyProgram = buildProgram(FULL_BODY_VERTEX, FULL_BODY_FRAGMENT);
+        fbPos = GLES20.glGetAttribLocation(fullBodyProgram, "aWorldPosition");
+        fbUv = GLES20.glGetAttribLocation(fullBodyProgram, "aUv");
+        fbMvp = GLES20.glGetUniformLocation(fullBodyProgram, "uMvp");
+        fbSampler = GLES20.glGetUniformLocation(fullBodyProgram, "uTexture");
+        fbAlpha = GLES20.glGetUniformLocation(fullBodyProgram, "uAlpha");
         aPos = GLES20.glGetAttribLocation(colorProgram, "aPosition");
         aNormal = GLES20.glGetAttribLocation(colorProgram, "aNormal");
         uMvp = GLES20.glGetUniformLocation(colorProgram, "uMvp");
@@ -97,6 +122,7 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         GLES20.glEnable(GLES20.GL_DEPTH_TEST);
         drawRoom();
         drawProps();
+        uploadPendingFullBodyTexture();
         if (!world.isMenu()) drawFammCharacter(pose);
         if (portraitTexture != 0 && (world.isMenu() || world.hasDialogue())) drawPortrait(pose);
     }
@@ -171,7 +197,131 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
      * primitives so she is visible behind the counter even without a sprite sheet.
      * The supplied portrait remains the dialogue/menu close-up.
      */
+    /**
+     * Full-body front view, rendered as a 2D plane inside the actual 3D bar.
+     * The counter remains in the depth buffer and naturally hides the lower part.
+     */
+    private void drawFullBodySprite(CharacterAnimator.Pose pose) {
+        GLES20.glUseProgram(fullBodyProgram);
+        GLES20.glEnable(GLES20.GL_DEPTH_TEST);
+        GLES20.glEnable(GLES20.GL_BLEND);
+        GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
+        GLES20.glDepthMask(false);
+
+        float time = (float)(System.nanoTime() * 1.0e-9);
+        float bob = (float)Math.sin(time * 2.0f) * .022f + pose.offsetY * .30f;
+        float halfWidth = .98f * pose.scale;
+        float spriteHeight = 3.82f * pose.scale;
+        float rotation = (float)Math.toRadians(pose.rotation * .25f);
+        float cs = (float)Math.cos(rotation);
+        float sn = (float)Math.sin(rotation);
+        float baseX = 7.0f, baseY = .02f + bob, baseZ = 2.55f;
+
+        // Centre/front full-body view in the published turnaround sheet.
+        // Crop excludes the expression samples on the left and the side view on the right.
+        float u0 = .245f, u1 = .685f, vTop = .105f, vBottom = .955f;
+        float[][] corners = {
+                {-halfWidth, 0f, u0, vBottom},
+                { halfWidth, 0f, u1, vBottom},
+                {-halfWidth, spriteHeight, u0, vTop},
+                { halfWidth, spriteHeight, u1, vTop}
+        };
+        float[] data = new float[20];
+        for (int i = 0; i < 4; i++) {
+            float lx = corners[i][0], ly = corners[i][1];
+            data[i * 5] = baseX + lx * cs;
+            data[i * 5 + 1] = baseY + ly;
+            data[i * 5 + 2] = baseZ + lx * sn;
+            data[i * 5 + 3] = corners[i][2];
+            data[i * 5 + 4] = corners[i][3];
+        }
+
+        Matrix.setIdentityM(model, 0);
+        Matrix.multiplyMM(mvp, 0, viewProjection, 0, model, 0);
+        GLES20.glUniformMatrix4fv(fbMvp, 1, false, mvp, 0);
+        GLES20.glUniform1f(fbAlpha, pose.alpha);
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, fullBodyTexture);
+        GLES20.glUniform1i(fbSampler, 0);
+
+        fullBodyBuffer.clear();
+        fullBodyBuffer.put(data).position(0);
+        GLES20.glEnableVertexAttribArray(fbPos);
+        GLES20.glVertexAttribPointer(fbPos, 3, GLES20.GL_FLOAT, false, 20, fullBodyBuffer);
+        fullBodyBuffer.position(3);
+        GLES20.glEnableVertexAttribArray(fbUv);
+        GLES20.glVertexAttribPointer(fbUv, 2, GLES20.GL_FLOAT, false, 20, fullBodyBuffer);
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
+
+        GLES20.glDepthMask(true);
+        GLES20.glDisable(GLES20.GL_BLEND);
+        GLES20.glUseProgram(colorProgram);
+    }
+
+    private void requestFullBodySheet() {
+        if (fullBodyLoadStarted) return;
+        fullBodyLoadStarted = true;
+        Thread loader = new Thread(() -> {
+            Bitmap loaded = null;
+            File cache = new File(context.getFilesDir(), "famm_full_body_sheet.png");
+            BitmapFactory.Options options = new BitmapFactory.Options();
+            options.inScaled = false;
+            try {
+                if (cache.isFile() && cache.length() > 1024) {
+                    loaded = BitmapFactory.decodeFile(cache.getAbsolutePath(), options);
+                }
+                if (loaded == null) {
+                    HttpURLConnection connection = (HttpURLConnection)
+                            new URL(FULL_BODY_SHEET_URL).openConnection();
+                    connection.setConnectTimeout(7000);
+                    connection.setReadTimeout(9000);
+                    connection.setInstanceFollowRedirects(true);
+                    connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Android)");
+                    connection.connect();
+                    int length = connection.getContentLength();
+                    if (length <= 0 || length < 8 * 1024 * 1024) {
+                        try (InputStream stream = connection.getInputStream()) {
+                            loaded = BitmapFactory.decodeStream(stream, null, options);
+                        }
+                    }
+                    connection.disconnect();
+                    if (loaded != null) {
+                        try (FileOutputStream out = new FileOutputStream(cache)) {
+                            loaded.compress(Bitmap.CompressFormat.PNG, 100, out);
+                        } catch (Exception ignored) { }
+                    }
+                }
+            } catch (Exception ignored) {
+                // Offline fallback keeps the native Famm figure visible.
+            }
+            if (loaded != null) fullBodyPending = loaded;
+        }, "Famm-FullBody-Asset");
+        loader.setDaemon(true);
+        loader.start();
+    }
+
+    private void uploadPendingFullBodyTexture() {
+        Bitmap bitmap = fullBodyPending;
+        if (bitmap == null || fullBodyTexture != 0) return;
+        fullBodyPending = null;
+
+        int[] texture = new int[1];
+        GLES20.glGenTextures(1, texture, 0);
+        fullBodyTexture = texture[0];
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, fullBodyTexture);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
+        GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, bitmap, 0);
+        bitmap.recycle();
+    }
+
     private void drawFammCharacter(CharacterAnimator.Pose pose) {
+        if (fullBodyTexture != 0) {
+            drawFullBodySprite(pose);
+            return;
+        }
         float t = (float)(System.nanoTime() * 1.0e-9);
         float bob = (float)Math.sin(t * 2.0f) * .025f + pose.offsetY * .25f;
         float sway = (float)Math.sin(t * 1.35f) * 2.2f + pose.rotation * .18f;
@@ -370,6 +520,7 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         } catch (Exception ignored) {
             portrait = null;
         }
+        requestFullBodySheet();
     }
 
     private FloatBuffer makeCube() {
