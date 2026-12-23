@@ -1,0 +1,78 @@
+{
+  "atlas": "famm_layers_atlas.webp",
+  "canvasAspect": 0.72,
+  "layers": [
+    {
+      "id": "back_hair",
+      "z": 0,
+      "srcX": 0, "srcY": 0, "srcW": 320, "srcH": 560,
+      "x": 0.18, "y": 0.02, "w": 0.64, "h": 0.56,
+      "pivotX": 0.5, "pivotY": 0.75
+    },
+    {
+      "id": "body",
+      "z": 1,
+      "srcX": 320, "srcY": 0, "srcW": 300, "srcH": 720,
+      "x": 0.22, "y": 0.28, "w": 0.56, "h": 0.72,
+      "pivotX": 0.5, "pivotY": 0.12
+    },
+    {
+      "id": "face",
+      "z": 2,
+      "srcX": 620, "srcY": 0, "srcW": 240, "srcH": 220,
+      "x": 0.34, "y": 0.10, "w": 0.32, "h": 0.22,
+      "pivotX": 0.5, "pivotY": 0.58
+    },
+    {
+      "id": "front_hair",
+      "z": 3,
+      "srcX": 860, "srcY": 0, "srcW": 250, "srcH": 280,
+      "x": 0.27, "y": 0.01, "w": 0.46, "h": 0.30,
+      "pivotX": 0.5, "pivotY": 0.82
+    }
+  ],
+  "animations": {
+    "IDLE": {
+      "loop": true,
+      "durationMs": 1000,
+      "frames": [
+        {
+          "atMs": 0,
+          "layers": {
+            "back_hair": {"rotation": -0.8, "offsetY": 0.0},
+            "body": {"offsetY": 0.0, "scaleY": 1.0},
+            "face": {"offsetY": 0.0},
+            "front_hair": {"rotation": 0.4}
+          }
+        },
+        {
+          "atMs": 500,
+          "layers": {
+            "back_hair": {"rotation": 0.8, "offsetY": 0.004},
+            "body": {"offsetY": -0.003, "scaleY": 1.003},
+            "face": {"offsetY": -0.002},
+            "front_hair": {"rotation": -0.5}
+          }
+        }
+      ]
+    },
+    "TALK": {
+      "loop": true,
+      "frameDurationMs": 90,
+      "frames": [
+        {"atMs": 0, "layers": {"face": {"srcX": 620, "srcY": 0, "srcW": 240, "srcH": 220}}},
+        {"atMs": 90, "layers": {"face": {"srcX": 620, "srcY": 220, "srcW": 240, "srcH": 220}}},
+        {"atMs": 180, "layers": {"face": {"srcX": 620, "srcY": 0, "srcW": 240, "srcH": 220}}}
+      ]
+    },
+    "GREET": {
+      "loop": false,
+      "durationMs": 1200,
+      "frames": [
+        {"atMs": 0, "layers": {"body": {"rotation": 0}, "front_hair": {"rotation": 0}}},
+        {"atMs": 450, "layers": {"body": {"rotation": -2.0}, "front_hair": {"rotation": 1.5}}},
+        {"atMs": 900, "layers": {"body": {"rotation": 0}, "front_hair": {"rotation": 0}}}
+      ]
+    }
+  }
+}
