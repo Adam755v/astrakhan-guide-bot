@@ -257,11 +257,25 @@ public final class GameHudView extends View {
             c.drawCircle(sx,sy,d(2.5f),p);
         }
 
-        if (world.isMirrorOpened()) {
-            float mx = map.left + (12.4f / 18f) * map.width();
-            float my = map.bottom - (2.1f / 14f) * map.height();
-            p.setColor(0xFFB7A0FF);
-            c.drawCircle(mx,my,d(2.5f),p);
+        if (world.isMirrorOpened() || world.getSigilCount() == 3) {
+            drawMapMarker(c, map, 12.4f, 2.1f, 0xFFB7A0FF);
+        }
+
+        if (world.isSecretOpen()) {
+            if (!world.isPaintingFound()) {
+                drawMapMarker(c, map, 16.2f, 4.3f, 0xFFFFB46B);
+            }
+            if (!world.isMemoryFound()) {
+                drawMapMarker(c, map, 17.1f, 7.0f, 0xFF78C9FF);
+            }
+            if (!world.isSpiritFreed()) {
+                drawMapMarker(c, map, 15.7f, 9.0f, 0xFF8EE6C4);
+            }
+            boolean memoriesFound = world.isPaintingFound()
+                    && world.isMemoryFound() && world.isSpiritFreed();
+            if (memoriesFound && !world.isRuneSolved()) {
+                drawMapMarker(c, map, 17.0f, 4.3f, 0xFFFFD66E);
+            }
         }
 
         float px = map.left + (Math.max(0f,Math.min(18f,world.getPlayerX())) / 18f) * map.width();
@@ -285,6 +299,19 @@ public final class GameHudView extends View {
         p.setTextAlign(Paint.Align.LEFT);
         p.setColor(0xFFD7C1DF);
         c.drawText("ПЕЧАТИ "+world.getSigilCount()+"/3",mini.left+d(8),mini.bottom-d(4),p);
+    }
+
+    private void drawMapMarker(Canvas c, RectF map, float worldX, float worldZ, int color) {
+        float x = map.left + (worldX / 18f) * map.width();
+        float y = map.bottom - (worldZ / 14f) * map.height();
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(color);
+        c.drawCircle(x, y, d(2.6f), p);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(d(.8f));
+        p.setColor(0xEFFFFFFF);
+        c.drawCircle(x, y, d(3.4f), p);
+        p.setStyle(Paint.Style.FILL);
     }
 
     private void drawJoystick(Canvas c) {

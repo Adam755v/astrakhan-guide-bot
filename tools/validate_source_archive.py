@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 import zipfile
 
-ARCHIVE = Path("dist/Pandemonium-Native-Android-source-v0.27.0.zip")
+ARCHIVE = Path("dist/Pandemonium-Native-Android-source-v0.28.0.zip")
 REQUIRED = {
     "gradlew",
     "gradlew.bat",
@@ -39,6 +39,11 @@ def main() -> int:
                 for name in archive.namelist()
                 if not name.endswith("/")
             }
+            bad_member = archive.testzip()
+            if bad_member:
+                print(f"ERROR: corrupt ZIP member: {bad_member}", file=sys.stderr)
+                return 1
+
             missing = sorted(REQUIRED - names)
             if missing:
                 print("ERROR: source archive is missing required files:", file=sys.stderr)
@@ -60,11 +65,42 @@ def main() -> int:
                 for name in forbidden[:20]:
                     print(f"  - {name}", file=sys.stderr)
                 return 1
+
+            wrapper_properties = archive.read("gradle/wrapper/gradle-wrapper.properties").decode("utf-8")
+            if "gradle-8.9-bin.zip" not in wrapper_properties:
+                print("ERROR: Gradle Wrapper is not pinned to Gradle 8.9", file=sys.stderr)
+                return 1
+            wrapper_mode = (archive.getinfo("gradlew").external_attr >> 16) & 0o777
+            if not (wrapper_mode & 0o111):
+                print("ERROR: gradlew is missing its executable bit", file=sys.stderr)
+                return 1
+
+            contracts = {
+                "app/src/main/java/com/agent/gothic/engine/GameWorld.java": (
+                    "public synchronized void resetStory()",
+                    "autosaveElapsed >= 4f",
+                    'putBoolean("has_progress", hasProgress)',
+                ),
+                "app/src/main/java/com/agent/gothic/ui/GameHudView.java": (
+                    "confirmResetStory()",
+                    "drawMapMarker(c, map",
+                    "ПРОДОЛЖИТЬ ИСТОРИЮ",
+                    "НАЧАТЬ ЗАНОВО",
+                ),
+            }
+            for path, required_text in contracts.items():
+                source = archive.read(path).decode("utf-8")
+                missing_text = [value for value in required_text if value not in source]
+                if missing_text:
+                    print(f"ERROR: source contract missing from {path}:", file=sys.stderr)
+                    for value in missing_text:
+                        print(f"  - {value}", file=sys.stderr)
+                    return 1
     except (OSError, zipfile.BadZipFile) as error:
         print(f"ERROR: cannot read source archive: {error}", file=sys.stderr)
         return 1
 
-    print(f"OK: verified {len(REQUIRED)} required project files and excluded caches in {ARCHIVE}")
+    print(f"OK: verified {len(REQUIRED)} project files, Gradle Wrapper, save/map contract and ZIP integrity in {ARCHIVE}")
     return 0
 
 
