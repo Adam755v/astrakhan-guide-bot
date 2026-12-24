@@ -84,6 +84,7 @@ def main() -> int:
                     "bookInspected = prefs.getBoolean(\"book_inspected\", false)",
                     "private void announceStatus(String message)",
                     "statusTimer > 0f",
+                    "ПРОЧИТАТЬ КНИГУ",
                 ),
                 "app/src/main/java/com/agent/gothic/ui/GameHudView.java": (
                     "confirmResetStory()",
@@ -93,7 +94,6 @@ def main() -> int:
                     "private void drawStatusBanner(Canvas c)",
                     "ПОДСКАЗКА СОХРАНЕНА В ЖУРНАЛЕ",
                     "ЗАПИСЬ ИЗ СТАРОЙ КНИГИ",
-                    "ПРОЧИТАТЬ КНИГУ",
                     "drawMapMarker(c, map, 2.4f, 10.2f",
                 ),
             }
