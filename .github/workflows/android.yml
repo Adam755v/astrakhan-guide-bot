@@ -61,7 +61,7 @@ jobs:
       - name: Upload source project
         uses: actions/upload-artifact@v4
         with:
-          name: Pandemonium-Native-Android-source-v0.44.0
-          path: dist/Pandemonium-Native-Android-source-v0.44.0.zip
+          name: Pandemonium-Native-Android-source-v0.45.0
+          path: dist/Pandemonium-Native-Android-source-v0.45.0.zip
           if-no-files-found: error
           retention-days: 14
