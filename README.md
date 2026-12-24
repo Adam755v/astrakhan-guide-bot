@@ -1,6 +1,6 @@
 # Pandæmonium: Mirror of Memories — Native Android game
 
-**Version:** 0.42.0  
+**Version:** 0.43.0  
 **Application ID:** `com.agent.gothic`  
 **Platform:** Android 7.0+ (API 24+)  
 **Engine:** Java 17 + OpenGL ES 2.0
@@ -58,6 +58,7 @@ Select multiple GIF files at once. The app validates each file, copies it unchan
 - GIF frame decoding pauses while the layered rig owns the active clip. An install revision marker guarantees reliable hot reload even when replacement bundles have identical file sizes.
 - The Famm Gallery can display a rig report with layer IDs, available clips, durations, frame counts, expressions and atlas dimensions.
 - Tap the installed GIF count in the gallery header to list and remove individual custom clips or import replacements; the renderer automatically falls back to another available source.
+- Room collision geometry is covered by JUnit tests for boundaries, furniture, all story interaction points, and the locked/unlocked secret passage.
 - Filter still images by category and open them fullscreen.
 - Edit title, creator, source, category and permission notes for imported still images.
 - Remove gallery entries without deleting the original device file.
