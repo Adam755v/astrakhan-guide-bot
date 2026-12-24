@@ -303,7 +303,7 @@ public final class GameWorld {
             objective = "История завершена. Вернись к Фамм.";
             status = "Память Пандемониума восстановлена.";
             showDialogue(new String[]{"Руны вспыхивают одна за другой. Алтарь открывает скрытое воспоминание.",
-                    "«Ты смог услышать то, что бар пытался забыть. Спасибо, Darling.»"}, CharacterAnimator.Clip.CELEBRATE);
+                    "«Ты смог услышать то, что Пандемониум пытался забыть. Спасибо, Darling.»"}, CharacterAnimator.Clip.CELEBRATE);
             save();
         } else {
             puzzleHint = "Верно. Осталось символов: " + (sequence.length - puzzleIndex) + ".";

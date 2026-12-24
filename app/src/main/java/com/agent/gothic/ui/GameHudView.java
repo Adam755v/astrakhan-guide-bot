@@ -30,6 +30,7 @@ public final class GameHudView extends View {
     private float lookLastX, lookLastY;
     private final RectF startRect = new RectF();
     private final RectF galleryRect = new RectF();
+    private final RectF tutorialRect = new RectF();
     private final RectF interactRect = new RectF();
     private final RectF sprintRect = new RectF();
     private final RectF continueRect = new RectF();
@@ -137,12 +138,16 @@ public final class GameHudView extends View {
         panel(c,startRect,0xF04C1E48,0xFFFFA9D6);
         p.setColor(Color.WHITE);p.setTextSize(d(15));p.setTextAlign(Paint.Align.CENTER);
         c.drawText("НАЧАТЬ ИСТОРИЮ",width*.38f,height*.66f+d(34),p);
-        galleryRect.set(width*.38f-d(142),height*.77f,width*.38f+d(142),height*.77f+d(48));
+        galleryRect.set(width*.38f-d(142),height*.75f,width*.38f+d(142),height*.75f+d(46));
         panel(c,galleryRect,0xD91B1230,0xFFB97CC8);
         p.setColor(0xFFFFE7F5);p.setTextSize(d(13));p.setTextAlign(Paint.Align.CENTER);
         c.drawText("ГАЛЕРЕЯ FAMM",galleryRect.centerX(),galleryRect.centerY()+d(4),p);
-        p.setColor(0xFFC9B5D0);p.setTextSize(d(10));
-        c.drawText("NATIVE ANDROID · OPENGL ES 2.0",width*.38f,height*.91f,p);
+        tutorialRect.set(width*.38f-d(142),height*.84f,width*.38f+d(142),height*.84f+d(42));
+        panel(c,tutorialRect,0xD91B1230,0xFF8F70AC);
+        p.setColor(0xFFE9DDF3);p.setTextSize(d(11));
+        c.drawText("КАК ИГРАТЬ",tutorialRect.centerX(),tutorialRect.centerY()+d(4),p);
+        p.setColor(0xFFC9B5D0);p.setTextSize(d(9));
+        c.drawText("NATIVE ANDROID · OPENGL ES 2.0",width*.38f,height*.96f,p);
     }
 
     private void drawHud(Canvas c) {
@@ -301,14 +306,17 @@ public final class GameHudView extends View {
         c.drawText("АЛТАРЬ ТРЁХ РУН",panel.centerX(),panel.top+d(45),p);
         p.setTextSize(d(11));p.setColor(0xFFE8D6EA);
         c.drawText("Луна  →  Звезда  →  Ключ",panel.centerX(),panel.top+d(78),p);
-        String[] glyph={"✦","◇","☾"};
-        float cy=panel.centerY()+d(4), gap=d(74);
+        String[] glyph={"✦","⚿","☾"};
+        String[] labels={"ЗВЕЗДА","КЛЮЧ","ЛУНА"};
+        float cy=panel.centerY(), gap=d(74);
         for(int i=0;i<3;i++){
             float cx=panel.centerX()+(i-1)*gap;
             runeRects[i].set(cx-d(27),cy-d(27),cx+d(27),cy+d(27));
             panel(c,runeRects[i],0xFF48234F,0xFFFFB5E4);
             p.setColor(Color.WHITE);p.setTextSize(d(28));p.setTextAlign(Paint.Align.CENTER);
-            c.drawText(glyph[i],cx,cy+d(10),p);
+            c.drawText(glyph[i],cx,cy+d(8),p);
+            p.setTextSize(d(7));p.setColor(0xFFE9C9E1);
+            c.drawText(labels[i],cx,cy+d(42),p);
         }
         p.setTextSize(d(10));p.setColor(0xFFE9C9E1);
         c.drawText(world.getPuzzleHint(),panel.centerX(),panel.bottom-d(25),p);
@@ -332,6 +340,22 @@ public final class GameHudView extends View {
         panel(c,returnMenuRect,0xFF2A1A38,0xFFB97CC8);
         p.setColor(0xFFFFE7F5);p.setTextSize(d(11));
         c.drawText("СОХРАНИТЬ И В МЕНЮ",returnMenuRect.centerX(),returnMenuRect.centerY()+d(4),p);
+    }
+
+    private void showTutorialDialog() {
+        new AlertDialog.Builder(getContext())
+                .setTitle("Как играть")
+                .setMessage(
+                        "• Левый круг — движение.\n" +
+                        "• Проводи пальцем по правой части экрана, чтобы осмотреться.\n" +
+                        "• Кнопка «БЕГ» ускоряет движение.\n" +
+                        "• Кнопка «E» разговаривает с Фамм и исследует предметы.\n" +
+                        "• Значок книги сверху открывает журнал и карту.\n\n" +
+                        "Собери три печати, активируй зеркало, найди три воспоминания " +
+                        "в тайной комнате и вернись к алтарю."
+                )
+                .setPositiveButton("Понятно", null)
+                .show();
     }
 
     private void showSettingsDialog() {
@@ -435,6 +459,8 @@ public final class GameHudView extends View {
                     world.startGame();
                 } else if (galleryRect.contains(event.getX(), event.getY())) {
                     getContext().startActivity(new Intent(getContext(), com.agent.gothic.ui.GalleryActivity.class));
+                } else if (tutorialRect.contains(event.getX(), event.getY())) {
+                    showTutorialDialog();
                 }
             }
             invalidate();
