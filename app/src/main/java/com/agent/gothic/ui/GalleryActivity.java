@@ -37,16 +37,28 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Iterator;
 import java.util.Locale;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 
 /** Native Famm art gallery with multi-select import and persistent attribution metadata. */
 public final class GalleryActivity extends Activity {
     private static final int REQUEST_IMAGES = 4207;
     private static final int REQUEST_ANIMATIONS = 4208;
+    private static final int REQUEST_RIG = 4209;
     private static final long MAX_GIF_BYTES = 64L * 1024L * 1024L;
+    private static final long MAX_RIG_ZIP_BYTES = 32L * 1024L * 1024L;
+    private static final long MAX_RIG_ATLAS_BYTES = 20L * 1024L * 1024L;
+    private static final long MAX_RIG_MANIFEST_BYTES = 1024L * 1024L;
+    private static final int MAX_RIG_ATLAS_SIDE = 4096;
+    private static final long MAX_RIG_ATLAS_PIXELS = 16L * 1024L * 1024L;
+    private static final int MAX_RIG_LAYERS = 32;
+    private static final int MAX_RIG_FRAMES = 2000;
     private static final int MAX_GIF_SIDE = 4096;
     private static final long MAX_GIF_PIXELS = 16L * 1024L * 1024L;
     private static final Set<String> ANIMATION_CLIPS = new LinkedHashSet<>(Arrays.asList(
@@ -181,14 +193,23 @@ public final class GalleryActivity extends Activity {
 
         TextView addGif = text("＋ GIF", 11, pale, true);
         addGif.setGravity(Gravity.CENTER);
-        addGif.setPadding(d(12), d(9), d(12), d(9));
+        addGif.setPadding(d(10), d(9), d(10), d(9));
         addGif.setBackground(shape(0xFF302044, 0xFFB97CC8, 12));
         addGif.setOnClickListener(v -> importAnimations());
         LinearLayout.LayoutParams gifLp = new LinearLayout.LayoutParams(-2, -2);
-        gifLp.setMargins(d(2), 0, d(7), 0);
+        gifLp.setMargins(d(2), 0, d(4), 0);
         top.addView(addGif, gifLp);
 
-        TextView count = text(items.size() + " АРТОВ · " + countInstalledAnimations() + "/16 GIF", 9, muted, true);
+        TextView addRig = text("＋ RIG", 10, pale, true);
+        addRig.setGravity(Gravity.CENTER);
+        addRig.setPadding(d(9), d(9), d(9), d(9));
+        addRig.setBackground(shape(0xFF39264B, 0xFF9C82C9, 12));
+        addRig.setOnClickListener(v -> importLayeredRig());
+        LinearLayout.LayoutParams rigLp = new LinearLayout.LayoutParams(-2, -2);
+        rigLp.setMargins(d(2), 0, d(5), 0);
+        top.addView(addRig, rigLp);
+
+        TextView count = text(items.size() + " АРТОВ · " + countInstalledAnimations() + "/16 GIF", 8, muted, true);
         count.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
         top.addView(count, new LinearLayout.LayoutParams(0, -1, 1));
         root.addView(top, new LinearLayout.LayoutParams(-1, d(42)));
@@ -203,7 +224,7 @@ public final class GalleryActivity extends Activity {
         root.addView(sub);
 
         TextView hint = text(
-                "«＋ GIF» импортирует оригинальные анимации с устройства: выбери файлы с именами IDLE.gif, TALK.gif, WAVE.gif и т. д. Они подключатся к персонажу без перекодирования в риг.",
+                "«＋ GIF» подключает отдельные клипы. «＋ RIG» устанавливает пакет famm_rig.zip из двух файлов — famm_rig.json и famm_layers_atlas.webp. Новый риг подхватится автоматически без переустановки APK.",
                 10, muted, false);
         hint.setPadding(0, 0, 0, d(10));
         root.addView(hint);
@@ -336,6 +357,14 @@ public final class GalleryActivity extends Activity {
                         }).show();
     }
 
+    private void importLayeredRig() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("application/zip");
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        startActivityForResult(intent, REQUEST_RIG);
+    }
+
     private void importAnimations() {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
@@ -367,6 +396,28 @@ public final class GalleryActivity extends Activity {
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_RIG) {
+            if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
+            Uri selected = data.getData();
+            String displayName = queryDisplayName(selected);
+            if (displayName == null || !displayName.toLowerCase(Locale.ROOT).endsWith(".zip")) {
+                Toast.makeText(this, "Выбери ZIP-пакет рига Famm.", Toast.LENGTH_LONG).show();
+                return;
+            }
+            Toast.makeText(this, "Проверяю пакет рига…", Toast.LENGTH_SHORT).show();
+            new Thread(() -> {
+                boolean installed = importLayeredRigBundle(selected);
+                runOnUiThread(() -> {
+                    if (isFinishing()) return;
+                    Toast.makeText(this,
+                            installed ? "Риг установлен. Персонаж обновится автоматически."
+                                    : "Пакет отклонён. Проверь состав и формат ZIP.",
+                            Toast.LENGTH_LONG).show();
+                    buildScreen();
+                });
+            }, "famm-rig-import").start();
+            return;
+        }
         if (requestCode == REQUEST_ANIMATIONS) {
             if (resultCode != RESULT_OK || data == null) return;
             int added = 0;
@@ -405,6 +456,254 @@ public final class GalleryActivity extends Activity {
         } else {
             Toast.makeText(this, "Новые изображения не добавлены.", Toast.LENGTH_SHORT).show();
         }
+    }
+
+    private boolean importLayeredRigBundle(Uri uri) {
+        File zipFile = new File(getFilesDir(), "famm_rig_import.zip.tmp");
+        File staging = new File(getFilesDir(), "famm_rig_staging");
+        File installed = new File(getFilesDir(), "famm_rig");
+        File backup = new File(getFilesDir(), "famm_rig_backup");
+        try {
+            if (zipFile.exists() && !zipFile.delete()) return false;
+            deleteTree(staging);
+            if (!staging.mkdirs()) return false;
+
+            try (InputStream input = getContentResolver().openInputStream(uri);
+                 FileOutputStream output = new FileOutputStream(zipFile)) {
+                if (input == null || !copyBounded(input, output, MAX_RIG_ZIP_BYTES)) return false;
+                output.flush();
+            }
+
+            HashSet<String> seen = new HashSet<>();
+            long[] total = {0L};
+            try (ZipInputStream zip = new ZipInputStream(new FileInputStream(zipFile))) {
+                ZipEntry entry;
+                while ((entry = zip.getNextEntry()) != null) {
+                    String name = entry.getName();
+                    if (entry.isDirectory()
+                            || !("famm_rig.json".equals(name) || "famm_layers_atlas.webp".equals(name))
+                            || !seen.add(name)) return false;
+                    long limit = "famm_rig.json".equals(name)
+                            ? MAX_RIG_MANIFEST_BYTES : MAX_RIG_ATLAS_BYTES;
+                    if (entry.getSize() > limit) return false;
+                    File destination = new File(staging, name);
+                    try (FileOutputStream output = new FileOutputStream(destination)) {
+                        if (!copyZipEntryBounded(zip, output, limit, total)) return false;
+                        output.flush();
+                    }
+                    zip.closeEntry();
+                }
+            }
+
+            if (seen.size() != 2) return false;
+            File manifest = new File(staging, "famm_rig.json");
+            File atlas = new File(staging, "famm_layers_atlas.webp");
+            if (!validateRigBundle(manifest, atlas)) return false;
+
+            deleteTree(backup);
+            boolean movedOld = false;
+            if (installed.exists()) {
+                movedOld = installed.renameTo(backup);
+                if (!movedOld) return false;
+            }
+            if (!staging.renameTo(installed)) {
+                if (movedOld) backup.renameTo(installed);
+                return false;
+            }
+            deleteTree(backup);
+            return true;
+        } catch (OutOfMemoryError | Exception ignored) {
+            return false;
+        } finally {
+            if (zipFile.exists()) zipFile.delete();
+            if (staging.exists()) deleteTree(staging);
+        }
+    }
+
+    private boolean copyBounded(InputStream input, FileOutputStream output, long limit)
+            throws IOException {
+        byte[] buffer = new byte[8192];
+        long total = 0L;
+        int read;
+        while ((read = input.read(buffer)) != -1) {
+            total += read;
+            if (total > limit) return false;
+            output.write(buffer, 0, read);
+        }
+        return total > 0L;
+    }
+
+    private boolean copyZipEntryBounded(InputStream input, FileOutputStream output,
+                                        long entryLimit, long[] total) throws IOException {
+        byte[] buffer = new byte[8192];
+        long entryBytes = 0L;
+        int read;
+        while ((read = input.read(buffer)) != -1) {
+            entryBytes += read;
+            total[0] += read;
+            if (entryBytes > entryLimit
+                    || total[0] > MAX_RIG_MANIFEST_BYTES + MAX_RIG_ATLAS_BYTES) return false;
+            output.write(buffer, 0, read);
+        }
+        return entryBytes > 0L;
+    }
+
+    private boolean validateRigBundle(File manifest, File atlas) {
+        if (!manifest.isFile() || !atlas.isFile()
+                || manifest.length() <= 0 || manifest.length() > MAX_RIG_MANIFEST_BYTES
+                || atlas.length() <= 0 || atlas.length() > MAX_RIG_ATLAS_BYTES) return false;
+
+        BitmapFactory.Options bounds = new BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        try (InputStream input = new FileInputStream(atlas)) {
+            BitmapFactory.decodeStream(input, null, bounds);
+        } catch (Exception error) {
+            return false;
+        }
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0
+                || bounds.outWidth > MAX_RIG_ATLAS_SIDE || bounds.outHeight > MAX_RIG_ATLAS_SIDE
+                || (long) bounds.outWidth * bounds.outHeight > MAX_RIG_ATLAS_PIXELS
+                || bounds.outMimeType == null
+                || !bounds.outMimeType.toLowerCase(Locale.ROOT).contains("webp")) return false;
+
+        try (InputStream input = new FileInputStream(manifest)) {
+            JSONObject root = new JSONObject(readText(input));
+            if (!"famm_layers_atlas.webp".equals(root.optString("atlas", ""))) return false;
+            double aspect = root.optDouble("canvasAspect", Double.NaN);
+            if (!isFinite(aspect) || aspect < .1 || aspect > 4.0) return false;
+
+            JSONArray layerArray = root.optJSONArray("layers");
+            if (layerArray == null || layerArray.length() < 1
+                    || layerArray.length() > MAX_RIG_LAYERS) return false;
+            HashSet<String> layerIds = new HashSet<>();
+            for (int i = 0; i < layerArray.length(); i++) {
+                JSONObject layer = layerArray.optJSONObject(i);
+                if (layer == null) return false;
+                String id = layer.optString("id", "");
+                if (!id.matches("[A-Za-z0-9_-]{1,48}") || !layerIds.add(id)
+                        || !validRigState(layer, null, bounds.outWidth, bounds.outHeight)) return false;
+            }
+
+            JSONObject animations = root.optJSONObject("animations");
+            if (animations != null) {
+                Iterator<String> clips = animations.keys();
+                while (clips.hasNext()) {
+                    String clip = clips.next();
+                    if (!ANIMATION_CLIPS.contains(clip.toUpperCase(Locale.ROOT))) return false;
+                    JSONObject animation = animations.optJSONObject(clip);
+                    if (animation == null) return false;
+                    JSONArray frames = animation.optJSONArray("frames");
+                    if (frames == null || frames.length() < 1
+                            || frames.length() > MAX_RIG_FRAMES) return false;
+                    int previousTime = -1;
+                    for (int i = 0; i < frames.length(); i++) {
+                        JSONObject frame = frames.optJSONObject(i);
+                        if (frame == null) return false;
+                        int at = frame.optInt("atMs", i * 100);
+                        if (at < 0 || at > 600000 || at < previousTime) return false;
+                        previousTime = at;
+                        JSONObject states = frame.optJSONObject("layers");
+                        if (states == null) return false;
+                        Iterator<String> ids = states.keys();
+                        while (ids.hasNext()) {
+                            String id = ids.next();
+                            JSONObject override = states.optJSONObject(id);
+                            JSONObject base = findRigLayer(layerArray, id);
+                            if (base == null || override == null
+                                    || !validRigState(override, base, bounds.outWidth, bounds.outHeight)) return false;
+                        }
+                    }
+                    int duration = animation.optInt("durationMs", previousTime + 100);
+                    if (duration < 1 || duration > 600000 || duration <= previousTime) return false;
+                }
+            }
+
+            JSONObject expressions = root.optJSONObject("expressions");
+            if (expressions != null) {
+                HashSet<String> allowed = new HashSet<>(Arrays.asList(
+                        "NEUTRAL", "SMILE", "HAPPY", "TALKING", "THINKING", "LAUGHING",
+                        "SURPRISED", "ANNOYED", "WORRIED", "SHY", "CONFUSED"));
+                Iterator<String> names = expressions.keys();
+                while (names.hasNext()) {
+                    String name = names.next();
+                    if (!allowed.contains(name.toUpperCase(Locale.ROOT))) return false;
+                    JSONObject states = expressions.optJSONObject(name);
+                    if (states == null) return false;
+                    Iterator<String> ids = states.keys();
+                    while (ids.hasNext()) {
+                        String id = ids.next();
+                        JSONObject override = states.optJSONObject(id);
+                        JSONObject base = findRigLayer(layerArray, id);
+                        if (base == null || override == null
+                                || !validRigState(override, base, bounds.outWidth, bounds.outHeight)) return false;
+                    }
+                }
+            }
+            return true;
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    private JSONObject findRigLayer(JSONArray layers, String id) {
+        for (int i = 0; i < layers.length(); i++) {
+            JSONObject layer = layers.optJSONObject(i);
+            if (layer != null && id.equals(layer.optString("id"))) return layer;
+        }
+        return null;
+    }
+
+    private boolean validRigState(JSONObject state, JSONObject base, int atlasWidth, int atlasHeight) {
+        double sx = rigValue(state, base, "srcX", Double.NaN);
+        double sy = rigValue(state, base, "srcY", Double.NaN);
+        double sw = rigValue(state, base, "srcW", Double.NaN);
+        double sh = rigValue(state, base, "srcH", Double.NaN);
+        double x = rigValue(state, base, "x", Double.NaN);
+        double y = rigValue(state, base, "y", Double.NaN);
+        double w = rigValue(state, base, "w", Double.NaN);
+        double h = rigValue(state, base, "h", Double.NaN);
+        double px = rigValue(state, base, "pivotX", .5);
+        double py = rigValue(state, base, "pivotY", .5);
+        double ox = rigValue(state, base, "offsetX", 0);
+        double oy = rigValue(state, base, "offsetY", 0);
+        double scaleX = rigValue(state, base, "scaleX", 1);
+        double scaleY = rigValue(state, base, "scaleY", 1);
+        double rotation = rigValue(state, base, "rotation", 0);
+        double alpha = rigValue(state, base, "alpha", 1);
+        return isInteger(sx) && isInteger(sy) && isInteger(sw) && isInteger(sh)
+                && sx >= 0 && sy >= 0 && sw >= 1 && sh >= 1
+                && sx + sw <= atlasWidth && sy + sh <= atlasHeight
+                && isFinite(x) && isFinite(y) && isFinite(w) && isFinite(h)
+                && x >= -2 && x <= 2 && y >= -2 && y <= 2
+                && w > 0 && w <= 4 && h > 0 && h <= 4
+                && isFinite(px) && isFinite(py) && px >= -4 && px <= 4 && py >= -4 && py <= 4
+                && isFinite(ox) && isFinite(oy) && Math.abs(ox) <= 4 && Math.abs(oy) <= 4
+                && isFinite(scaleX) && isFinite(scaleY) && scaleX > 0 && scaleX < 5
+                && scaleY > 0 && scaleY < 5 && isFinite(rotation) && Math.abs(rotation) <= 3600
+                && isFinite(alpha) && alpha >= 0 && alpha <= 1;
+    }
+
+    private double rigValue(JSONObject primary, JSONObject fallback, String key, double defaultValue) {
+        if (primary != null && primary.has(key)) return primary.optDouble(key, Double.NaN);
+        if (fallback != null && fallback.has(key)) return fallback.optDouble(key, Double.NaN);
+        return defaultValue;
+    }
+
+    private boolean isFinite(double value) {
+        return !Double.isNaN(value) && !Double.isInfinite(value);
+    }
+
+    private boolean isInteger(double value) {
+        return isFinite(value) && Math.rint(value) == value;
+    }
+
+    private void deleteTree(File path) {
+        if (path == null || !path.exists()) return;
+        if (path.isDirectory()) {
+            File[] children = path.listFiles();
+            if (children != null) for (File child : children) deleteTree(child);
+        }
+        path.delete();
     }
 
     private boolean saveAnimation(Uri uri) {

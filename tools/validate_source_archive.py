@@ -97,6 +97,25 @@ def main() -> int:
                     "drawMapMarker(c, map, 2.4f, 10.2f",
                 ),
             }
+            rig_contracts = {
+                "app/src/main/java/com/agent/gothic/ui/GalleryActivity.java": (
+                    "private boolean importLayeredRigBundle(Uri uri)",
+                    "MAX_RIG_ZIP_BYTES",
+                    "private boolean validateRigBundle(File manifest, File atlas)",
+                    "ZipInputStream",
+                ),
+                "app/src/main/java/com/agent/gothic/engine/LayeredCharacterRig.java": (
+                    "installedRigVersion(Context context)",
+                    "new FileInputStream(userManifest)",
+                    "USER_ATLAS.equals(atlasPath)",
+                    "releaseTexture()",
+                ),
+                "app/src/main/java/com/agent/gothic/engine/GameRenderer.java": (
+                    "refreshUserLayeredRig(long nowNs)",
+                    "LayeredCharacterRig.installedRigVersion(context)",
+                ),
+            }
+            contracts.update(rig_contracts)
             for path, required_text in contracts.items():
                 source = archive.read(path).decode("utf-8")
                 missing_text = [value for value in required_text if value not in source]
@@ -109,7 +128,7 @@ def main() -> int:
         print(f"ERROR: cannot read source archive: {error}", file=sys.stderr)
         return 1
 
-    print(f"OK: verified {len(REQUIRED)} project files, Gradle Wrapper, save/map/notification/puzzle-discovery and map-waypoint contract and ZIP integrity in {ARCHIVE}")
+    print(f"OK: verified {len(REQUIRED)} project files, Gradle Wrapper, save/map/notification/puzzle-discovery/map-waypoint/live-rig-import contract and ZIP integrity in {ARCHIVE}")
     return 0
 
 

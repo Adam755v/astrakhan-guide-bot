@@ -39,6 +39,8 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
     private AnimatedGifTexture animatedGif;
     private CharacterAnimator.Clip gifClip;
     private java.util.List<LayeredCharacterRig.LayerFrame> currentLayerFrames;
+    private long layeredRigVersion;
+    private long lastRigProbeNs;
     private long lastFrame;
 
     private static final String VERTEX =
@@ -111,6 +113,7 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         float dt = lastFrame == 0 ? .016f : Math.min(.05f, (now - lastFrame) / 1_000_000_000f);
         lastFrame = now;
         world.update(input, dt);
+        refreshUserLayeredRig(now);
         CharacterAnimator.Pose pose = world.getAnimator().update(dt);
         currentCharacterFrame = characterAtlas == null ? null
                 : characterAtlas.advance(world.getAnimator().getClip(), dt);
@@ -610,11 +613,33 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
     }
 
     private void loadLayeredCharacterRig() {
+        layeredRigVersion = LayeredCharacterRig.installedRigVersion(context);
         layeredRig = LayeredCharacterRig.load(context);
         if (layeredRig != null && !layeredRig.uploadTexture()) {
             layeredRig = null;
             currentLayerFrames = null;
         }
+    }
+
+    /** Reload a newly imported rig on the OpenGL thread without restarting the activity. */
+    private void refreshUserLayeredRig(long nowNs) {
+        if (nowNs - lastRigProbeNs < 1_000_000_000L) return;
+        lastRigProbeNs = nowNs;
+        long version = LayeredCharacterRig.installedRigVersion(context);
+        if (version == layeredRigVersion) return;
+
+        LayeredCharacterRig replacement = LayeredCharacterRig.load(context);
+        if (replacement == null || !replacement.uploadTexture()) {
+            if (replacement != null) replacement.releaseTexture();
+            layeredRigVersion = version;
+            return;
+        }
+
+        LayeredCharacterRig previous = layeredRig;
+        layeredRig = replacement;
+        currentLayerFrames = null;
+        layeredRigVersion = version;
+        if (previous != null) previous.releaseTexture();
     }
 
     private int activeCharacterTexture() {

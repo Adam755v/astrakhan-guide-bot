@@ -11,6 +11,8 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -28,6 +30,8 @@ import java.util.Map;
 public final class LayeredCharacterRig {
     private static final String TAG = "LayeredCharacterRig";
     private static final String MANIFEST = "famm_rig.json";
+    private static final String USER_ATLAS = "famm_layers_atlas.webp";
+    private static final String USER_RIG_DIRECTORY = "famm_rig";
 
     public static final class LayerFrame {
         public final String id;
@@ -128,25 +132,49 @@ public final class LayeredCharacterRig {
                 : (float)atlasWidth / Math.max(1, atlasHeight);
     }
 
-    /** Returns null when no valid rig manifest is installed. */
+    /** Returns a stable stamp for the user-installed atlas bundle, or zero when absent. */
+    public static long installedRigVersion(Context context) {
+        File directory = new File(context.getFilesDir(), USER_RIG_DIRECTORY);
+        File manifest = new File(directory, MANIFEST);
+        File atlas = new File(directory, USER_ATLAS);
+        if (!manifest.isFile() || !atlas.isFile()) return 0L;
+        long value = manifest.lastModified() * 31L + manifest.length() * 17L
+                + atlas.lastModified() * 13L + atlas.length();
+        return value == 0L ? 1L : value;
+    }
+
+    /** User-installed rig overrides APK assets; null means that no valid rig is available. */
     public static LayeredCharacterRig load(Context context) {
         Bitmap atlasBitmap = null;
         try {
+            File userDirectory = new File(context.getFilesDir(), USER_RIG_DIRECTORY);
+            File userManifest = new File(userDirectory, MANIFEST);
+            File userAtlas = new File(userDirectory, USER_ATLAS);
+            boolean useUserRig = userManifest.isFile() && userAtlas.isFile();
+
             JSONObject root;
-            try (InputStream manifest = context.getAssets().open(MANIFEST)) {
+            try (InputStream manifest = useUserRig
+                    ? new FileInputStream(userManifest) : context.getAssets().open(MANIFEST)) {
                 ByteArrayOutputStream out = new ByteArrayOutputStream();
                 byte[] buffer = new byte[4096];
                 int n;
-                while ((n = manifest.read(buffer)) != -1) out.write(buffer, 0, n);
+                int total = 0;
+                while ((n = manifest.read(buffer)) != -1) {
+                    total += n;
+                    if (total > 1024 * 1024) throw new IllegalArgumentException("Rig manifest is too large");
+                    out.write(buffer, 0, n);
+                }
                 root = new JSONObject(out.toString("UTF-8"));
             }
 
             String atlasPath = root.optString("atlas", "").trim();
-            if (atlasPath.isEmpty() || atlasPath.contains("..") || atlasPath.startsWith("/")) return null;
+            if (atlasPath.isEmpty() || atlasPath.contains("..") || atlasPath.startsWith("/")
+                    || (useUserRig && !USER_ATLAS.equals(atlasPath))) return null;
 
             BitmapFactory.Options options = new BitmapFactory.Options();
             options.inScaled = false;
-            try (InputStream atlasStream = context.getAssets().open(atlasPath)) {
+            try (InputStream atlasStream = useUserRig
+                    ? new FileInputStream(userAtlas) : context.getAssets().open(atlasPath)) {
                 atlasBitmap = BitmapFactory.decodeStream(atlasStream, null, options);
             }
             if (atlasBitmap == null) return null;
@@ -331,14 +359,32 @@ public final class LayeredCharacterRig {
         GLES20.glGenTextures(1, textures, 0);
         textureId = textures[0];
         if (textureId == 0) return false;
-        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, textureId);
-        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
-        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
-        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
-        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
-        GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, bitmap, 0);
-        bitmap.recycle();
-        return true;
+        try {
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, textureId);
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
+            GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, bitmap, 0);
+            if (GLES20.glGetError() != GLES20.GL_NO_ERROR) {
+                releaseTexture();
+                return false;
+            }
+            return true;
+        } catch (RuntimeException | OutOfMemoryError error) {
+            releaseTexture();
+            return false;
+        } finally {
+            if (!bitmap.isRecycled()) bitmap.recycle();
+        }
+    }
+
+    /** Must be called on the OpenGL render thread while its context is current. */
+    public void releaseTexture() {
+        if (textureId != 0) {
+            GLES20.glDeleteTextures(1, new int[]{textureId}, 0);
+            textureId = 0;
+        }
     }
 
     /** Backward-compatible neutral-expression overload. */
