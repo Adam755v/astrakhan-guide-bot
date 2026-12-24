@@ -25,6 +25,7 @@ REQUIRED = {
     "app/src/main/assets/famm_dialogue.webp",
     "app/src/main/assets/gallery/index.json",
     "tools/test_famm_rig_packer.py",
+    "app/src/test/java/com/agent/gothic/engine/CharacterAnimatorTest.java",
     "README.md",
 }
 
@@ -137,6 +138,13 @@ def main() -> int:
                 "update(float dt, int clipDurationOverrideMs)",
                 "clipDurationOverrideMs",
             )
+            rig_contracts["app/src/test/java/com/agent/gothic/engine/CharacterAnimatorTest.java"] = (
+                "importedOneShotDurationOverridesBuiltinDuration()",
+                "builtInOneShotDurationStillWorksWithoutRigOverride()",
+                "tooShortImportedDurationIsClamped()",
+                "loopingClipDoesNotStopAtImportedDuration()",
+                "replayStartsTheGestureTimerFromZero()",
+            )
             rig_contracts["app/src/main/java/com/agent/gothic/ui/GalleryActivity.java"] += (
                 "hasInstalledRig()",
                 "RIG ✓",
@@ -163,7 +171,7 @@ def main() -> int:
         print(f"ERROR: cannot read source archive: {error}", file=sys.stderr)
         return 1
 
-    print(f"OK: verified {len(REQUIRED)} project files, Gradle Wrapper, save/map/notification/puzzle-discovery/map-waypoint/live-rig-import/duration-sync/packer-bundle/GIF-fallback/OOM/rig-removal contract and ZIP integrity in {ARCHIVE}")
+    print(f"OK: verified {len(REQUIRED)} project files, Gradle Wrapper, save/map/notification/puzzle-discovery/map-waypoint/live-rig-import/duration-sync/packer-bundle/GIF-fallback/OOM/rig-removal/animator-unit-test contract and ZIP integrity in {ARCHIVE}")
     return 0
 
 

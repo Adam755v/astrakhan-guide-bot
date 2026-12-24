@@ -1,6 +1,6 @@
 # Pandæmonium: Mirror of Memories — Native Android game
 
-**Version:** 0.36.0  
+**Version:** 0.37.0  
 **Application ID:** `com.agent.gothic`  
 **Platform:** Android 7.0+ (API 24+)  
 **Engine:** Java 17 + OpenGL ES 2.0
@@ -52,6 +52,7 @@ Select multiple GIF files at once. The app validates each file, copies it unchan
 - Build the ZIP directly with `python pack_famm_rig.py famm_source rig_output --bundle`; the CI self-test checks the packer and Android's two-file ZIP contract.
 - Tap **RIG ✓** in the gallery to replace or remove the user rig; removing it returns to the bundled portrait/GIF fallback without clearing saved progress.
 - The animation state machine uses non-looping clip durations from the imported rig, so custom gestures can finish on their authored final frame.
+- JUnit tests cover rig-authored gesture timing, the built-in fallback duration, and looping clips that must not auto-stop.
 - Layered-rig clips take priority when present; separately imported GIFs fill only clips missing from the rig. A missing or memory-heavy rig falls back cleanly to GIF/portrait rendering.
 - Filter still images by category and open them fullscreen.
 - Edit title, creator, source, category and permission notes for imported still images.
