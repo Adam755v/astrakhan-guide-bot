@@ -222,7 +222,7 @@ public final class LayeredCharacterRig {
             rig.parseAnimations(root.optJSONObject("animations"));
             rig.parseExpressions(root.optJSONObject("expressions"));
             return rig;
-        } catch (Exception error) {
+        } catch (OutOfMemoryError | Exception error) {
             if (atlasBitmap != null && !atlasBitmap.isRecycled()) atlasBitmap.recycle();
             Log.i(TAG, "No layered rig installed; portrait/flipbook fallback remains active.");
             return null;
@@ -477,6 +477,11 @@ public final class LayeredCharacterRig {
     }
     private static float clamp(float v, float min, float max) { return Math.max(min, Math.min(max, v)); }
     private static float clamp01(float v) { return clamp(v, 0f, 1f); }
+
+    /** True when the imported rig provides frames for this exact clip. */
+    public boolean hasAnimation(CharacterAnimator.Clip clip) {
+        return clip != null && animations.containsKey(clip);
+    }
 
     /** Return a one-shot clip duration so the state machine can end on the final rig frame. */
     public int getOneShotDurationMs(CharacterAnimator.Clip clip) {

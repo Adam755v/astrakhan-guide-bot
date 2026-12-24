@@ -645,13 +645,16 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
     }
 
     private int activeCharacterTexture() {
+        boolean rigReady = layeredRig != null && currentLayerFrames != null
+                && !currentLayerFrames.isEmpty() && layeredRig.getTextureId() != 0;
+        if (rigReady && layeredRig.hasAnimation(world.getAnimator().getClip())) {
+            return layeredRig.getTextureId();
+        }
+        // A separately imported GIF fills only clips that the layered rig does not provide.
         if (animatedGif != null && animatedGif.isReady() && animatedGif.getTextureId() != 0) {
             return animatedGif.getTextureId();
         }
-        if (layeredRig != null && currentLayerFrames != null && !currentLayerFrames.isEmpty()
-                && layeredRig.getTextureId() != 0) {
-            return layeredRig.getTextureId();
-        }
+        if (rigReady) return layeredRig.getTextureId();
         if (characterAtlas != null && currentCharacterFrame != null
                 && characterAtlas.getTextureId() != 0) {
             return characterAtlas.getTextureId();
