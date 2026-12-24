@@ -19,6 +19,7 @@ public final class GameWorld {
     private String[] dialogue = new String[0];
     private int dialogueIndex;
     private String status = "Пандемониум хранит больше тайн, чем кажется.";
+    private float statusTimer;
     private String objective = "Найди три древние печати и открой зеркало.";
     private int sigilMask;
     private boolean mirrorOpened;
@@ -85,6 +86,7 @@ public final class GameWorld {
         paused = true;
         save();
         status = "Пауза. Прогресс сохранён.";
+        statusTimer = 0f;
     }
 
     public synchronized void resumeGame() {
@@ -126,6 +128,7 @@ public final class GameWorld {
         dialogue = new String[0];
         dialogueIndex = 0;
         status = "Новая история готова. Пандемониум ждёт.";
+        statusTimer = 0f;
         objective = "Найди три древние печати и открой зеркало.";
         sigilMask = 0;
         mirrorOpened = false;
@@ -156,7 +159,12 @@ public final class GameWorld {
         if (!dialogueOpen || dialogue.length == 0) return "";
         return dialogue[Math.min(dialogueIndex, dialogue.length - 1)];
     }
-    public synchronized String getStatus() { return status; }
+    public synchronized String getStatus() { return statusTimer > 0f ? status : ""; }
+
+    private void announceStatus(String message) {
+        status = message == null ? "" : message;
+        statusTimer = status.isEmpty() ? 0f : 3.4f;
+    }
     public synchronized String getObjective() { return objective; }
     public synchronized int getSigilCount() { return Integer.bitCount(sigilMask); }
     public synchronized boolean isSigilCollected(int index) { return (sigilMask & (1 << index)) != 0; }
@@ -179,11 +187,16 @@ public final class GameWorld {
     }
 
     public synchronized void update(GameInput input, float dt) {
-        if (menu || paused || dialogueOpen || puzzleOpen) return;
+        float frameDt = Math.max(0f, Math.min(dt, .05f));
+        boolean modalOpen = menu || paused || journalOpen || dialogueOpen || puzzleOpen;
+        if (!modalOpen && statusTimer > 0f) {
+            statusTimer = Math.max(0f, statusTimer - frameDt);
+        }
+        if (modalOpen) return;
         float turn = input.consumeTurn();
         yaw += turn;
         pitch = Math.max(-.48f, Math.min(.48f, pitch + input.consumePitch()));
-        float speed = (input.sprint ? 4.0f : 2.45f) * Math.max(0f, Math.min(dt, .05f));
+        float speed = (input.sprint ? 4.0f : 2.45f) * frameDt;
         float forward = input.forward;
         float side = input.strafe;
         float magnitude = (float)Math.hypot(forward, side);
@@ -205,7 +218,7 @@ public final class GameWorld {
         }
         if (input.consumeInteract()) interact();
 
-        autosaveElapsed += Math.max(0f, Math.min(dt, .05f));
+        autosaveElapsed += frameDt;
         if (autosaveElapsed >= 4f) {
             autosaveElapsed = 0f;
             boolean positionChanged = distance(playerX, playerZ, lastSavedX, lastSavedZ) >= .35f;
@@ -263,7 +276,7 @@ public final class GameWorld {
         if (sigil >= 0) {
             sigilMask |= (1 << sigil);
             animator.play(CharacterAnimator.Clip.SURPRISE);
-            status = new String[]{"Печать искры найдена.", "Печать сумрака найдена.", "Печать отражения найдена."}[sigil];
+            announceStatus(new String[]{"Найдена печать искры.", "Найдена печать сумрака.", "Найдена печать отражения."}[sigil]);
             objective = "Печати: " + getSigilCount() + " / 3. Найди старое зеркало.";
             if (getSigilCount() == 3) {
                 objective = "Все три печати собраны. Активируй зеркало.";
@@ -282,7 +295,7 @@ public final class GameWorld {
                 mirrorOpened = true;
                 secretOpen = true;
                 refreshSecretObjective();
-                status = "Зеркало вспыхнуло и открыло скрытый проход.";
+                announceStatus("Зеркало вспыхнуло и открыло скрытый проход.");
                 animator.play(CharacterAnimator.Clip.SURPRISE);
                 showDialogue(new String[]{"Серебряная поверхность зеркала покрывается розово-фиолетовыми рунами.",
                         "«Ха! Значит, проход всё это время был здесь.»",
@@ -304,6 +317,7 @@ public final class GameWorld {
         }
         if (secretOpen && near(16.2f, 4.3f, 1.8f) && !paintingFound) {
             paintingFound = true;
+            announceStatus("Найден старый портрет.");
             refreshSecretObjective();
             showDialogue(new String[]{"На картине изображена прежняя хозяйка Пандемониума.",
                     "«Странно. Я помню эту раму, но не помню, кто на портрете.»"}, CharacterAnimator.Clip.WORRIED);
@@ -312,6 +326,7 @@ public final class GameWorld {
         }
         if (secretOpen && near(17.1f, 7.0f, 1.7f) && !memoryFound) {
             memoryFound = true;
+            announceStatus("Осколок памяти добавлен в журнал.");
             refreshSecretObjective();
             showDialogue(new String[]{"Осколок памяти вспыхивает мягким голубым светом.",
                     "«Вот оно… Теперь я понимаю, почему эта комната была запечатана.»"}, CharacterAnimator.Clip.SURPRISE);
@@ -320,6 +335,7 @@ public final class GameWorld {
         }
         if (secretOpen && near(15.7f, 9.0f, 1.7f) && !spiritFreed) {
             spiritFreed = true;
+            announceStatus("Светляк освобождён.");
             refreshSecretObjective();
             showDialogue(new String[]{"Маленький светляк взлетает над алтарём и растворяется в воздухе.",
                     "«Он был здесь так долго. Хорошо, что ты его заметил.»"}, CharacterAnimator.Clip.CELEBRATE);
@@ -341,7 +357,7 @@ public final class GameWorld {
             return;
         }
 
-        status = "Рядом пока нет ничего интересного.";
+        announceStatus("Рядом пока нет ничего интересного.");
         animator.play(CharacterAnimator.Clip.SHRUG);
     }
 
@@ -380,7 +396,7 @@ public final class GameWorld {
             runeSolved = true;
             endingSeen = true;
             objective = "История завершена. Вернись к Фамм.";
-            status = "Память Пандемониума восстановлена.";
+            announceStatus("Память Пандемониума восстановлена.");
             showDialogue(new String[]{"Руны вспыхивают одна за другой. Алтарь открывает скрытое воспоминание.",
                     "«Ты смог услышать то, что Пандемониум пытался забыть. Спасибо, Darling.»"}, CharacterAnimator.Clip.CELEBRATE);
             save();

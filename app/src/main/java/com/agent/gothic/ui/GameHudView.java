@@ -226,6 +226,24 @@ public final class GameHudView extends View {
             c.drawText(prompt,pr.centerX(),pr.centerY()+d(4),p);
         }
         drawMiniMap(c);
+        if (!world.hasDialogue() && !world.isPuzzleOpen()
+                && !world.isPaused() && !world.isJournalOpen()) {
+            drawStatusBanner(c);
+        }
+    }
+
+    private void drawStatusBanner(Canvas c) {
+        String message = world.getStatus();
+        if (message == null || message.isEmpty()) return;
+        float right = Math.max(d(190), Math.min(width - d(140), width * .72f));
+        RectF banner = new RectF(d(14), d(66), right, d(94));
+        panel(c, banner, 0xD91B1028, 0xFFB88BCB);
+        p.setTextAlign(Paint.Align.LEFT);
+        p.setTypeface(android.graphics.Typeface.DEFAULT);
+        p.setTextSize(d(9));
+        p.setColor(0xFFFFE6F5);
+        c.drawText(ellipsize(message, banner.width() - d(18)),
+                banner.left + d(9), banner.centerY() + d(3), p);
     }
 
     private String ellipsize(String value, float maxWidth) {

@@ -1,6 +1,6 @@
 # Pandæmonium: Mirror of Memories — Native Android game
 
-**Version:** 0.28.0  
+**Version:** 0.29.0  
 **Application ID:** `com.agent.gothic`  
 **Platform:** Android 7.0+ (API 24+)  
 **Engine:** Java 17 + OpenGL ES 2.0
@@ -19,6 +19,7 @@ A native first-person fantasy exploration adventure. Rendering, input, character
 - Player position and camera orientation are autosaved every four seconds when the player has moved enough to matter.
 - **Start New Story** is available from the title screen with a confirmation prompt; it clears story progress without touching gallery imports or control settings.
 - The minimap marks the mirror after the seals are collected, then marks each remaining hidden-room memory and the final altar.
+- Short discovery notifications confirm collected seals, opened passages, and recovered memories without covering dialogue or puzzle screens.
 
 ## Controls
 
