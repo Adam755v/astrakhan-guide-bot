@@ -215,6 +215,8 @@ public final class GalleryActivity extends Activity {
 
         TextView count = text(items.size() + " АРТОВ · " + countInstalledAnimations() + "/16 GIF", 8, muted, true);
         count.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        count.setOnClickListener(v -> manageAnimations());
+        count.setContentDescription("Управление установленными GIF-анимациями");
         top.addView(count, new LinearLayout.LayoutParams(0, -1, 1));
         root.addView(top, new LinearLayout.LayoutParams(-1, d(42)));
 
@@ -483,6 +485,58 @@ public final class GalleryActivity extends Activity {
         intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         startActivityForResult(intent, REQUEST_ANIMATIONS);
+    }
+
+    private void manageAnimations() {
+        File directory = new File(getFilesDir(), "animations");
+        List<File> installed = new ArrayList<>();
+        List<String> labels = new ArrayList<>();
+        for (String clip : ANIMATION_CLIPS) {
+            File file = new File(directory, clip + ".gif");
+            if (!file.isFile()) continue;
+            installed.add(file);
+            labels.add(clip + " · " + String.format(Locale.ROOT, "%.1f KiB",
+                    file.length() / 1024.0));
+        }
+
+        AlertDialog.Builder dialog = new AlertDialog.Builder(this)
+                .setTitle("Установленные GIF · " + installed.size() + "/16");
+        if (installed.isEmpty()) {
+            dialog.setMessage("Пользовательские GIF пока не установлены. Импортируй клипы с именами IDLE.gif, TALK.gif, WAVE.gif и т. д.");
+        } else {
+            dialog.setItems(labels.toArray(new String[0]),
+                    (window, which) -> confirmRemoveAnimation(installed.get(which)));
+        }
+        dialog.setPositiveButton("Импортировать GIF", (window, which) -> importAnimations())
+                .setNegativeButton("Закрыть", null)
+                .show();
+    }
+
+    private void confirmRemoveAnimation(File animation) {
+        File directory = new File(getFilesDir(), "animations");
+        String name = animation == null ? "" : animation.getName();
+        String clip = name.toLowerCase(Locale.ROOT).endsWith(".gif")
+                ? name.substring(0, name.length() - 4).toUpperCase(Locale.ROOT) : "";
+        if (!ANIMATION_CLIPS.contains(clip)
+                || animation.getParentFile() == null
+                || !directory.equals(animation.getParentFile())) {
+            Toast.makeText(this, "Недопустимый GIF-клип.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        new AlertDialog.Builder(this)
+                .setTitle("Удалить " + clip + ".gif?")
+                .setMessage("Клип будет удалён из приложения. Если он сейчас воспроизводится, движок переключится на доступный риг, GIF из APK или портрет.")
+                .setNegativeButton("Оставить", null)
+                .setPositiveButton("Удалить", (dialog, which) -> {
+                    boolean removed = animation.delete() || !animation.exists();
+                    Toast.makeText(this,
+                            removed ? "Клип удалён: " + clip
+                                    : "Не удалось удалить GIF-клип.",
+                            Toast.LENGTH_LONG).show();
+                    buildScreen();
+                })
+                .show();
     }
 
     private int countInstalledAnimations() {

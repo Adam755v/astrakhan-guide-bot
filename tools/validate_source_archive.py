@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 import zipfile
 
-ARCHIVE = Path("dist/Pandemonium-Native-Android-source-v0.41.0.zip")
+ARCHIVE = Path("dist/Pandemonium-Native-Android-source-v0.42.0.zip")
 REQUIRED = {
     "gradlew",
     "gradlew.bat",
@@ -113,6 +113,9 @@ def main() -> int:
                     "Состав layered rig",
                     "Canvas aspect",
                     "КЛИПЫ",
+                    "manageAnimations()",
+                    "confirmRemoveAnimation(File animation)",
+                    "Установленные GIF",
                 ),
                 "app/src/main/java/com/agent/gothic/engine/LayeredCharacterRig.java": (
                     "installedRigVersion(Context context)",
