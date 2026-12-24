@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 import zipfile
 
-ARCHIVE = Path("dist/Pandemonium-Native-Android-source-v0.38.0.zip")
+ARCHIVE = Path("dist/Pandemonium-Native-Android-source-v0.39.0.zip")
 REQUIRED = {
     "gradlew",
     "gradlew.bat",
@@ -26,6 +26,8 @@ REQUIRED = {
     "app/src/main/assets/gallery/index.json",
     "tools/test_famm_rig_packer.py",
     "app/src/test/java/com/agent/gothic/engine/CharacterAnimatorTest.java",
+    "app/src/main/java/com/agent/gothic/engine/CharacterRenderSource.java",
+    "app/src/test/java/com/agent/gothic/engine/CharacterRenderSourceTest.java",
     "pack_famm_rig.py",
     "README.md",
 }
@@ -135,6 +137,17 @@ def main() -> int:
                 "if (version == 0L)",
                 "previous.releaseTexture()",
             )
+            rig_contracts["app/src/main/java/com/agent/gothic/engine/GameRenderer.java"] += (
+                "getCharacterRenderSource()",
+                "CharacterRenderSource.choose(",
+                "source == CharacterRenderSource.LAYERED_RIG",
+            )
+            rig_contracts["app/src/test/java/com/agent/gothic/engine/CharacterRenderSourceTest.java"] = (
+                "rigClipWinsOverReadyGif()",
+                "gifFillsClipMissingFromRig()",
+                "portraitIsLastFallback()",
+                "noneWhenNoSourceIsReady()",
+            )
             rig_contracts["app/src/main/java/com/agent/gothic/engine/CharacterAnimator.java"] = (
                 "update(float dt, int clipDurationOverrideMs)",
                 "clipDurationOverrideMs",
@@ -180,7 +193,7 @@ def main() -> int:
         print(f"ERROR: cannot read source archive: {error}", file=sys.stderr)
         return 1
 
-    print(f"OK: verified {len(REQUIRED)} project files, Gradle Wrapper, save/map/notification/puzzle-discovery/map-waypoint/live-rig-import/duration-sync/packer-bundle/GIF-fallback/OOM/rig-removal/animator-unit-test/packer-import-limits contract and ZIP integrity in {ARCHIVE}")
+    print(f"OK: verified {len(REQUIRED)} project files, Gradle Wrapper, save/map/notification/puzzle-discovery/map-waypoint/live-rig-import/duration-sync/packer-bundle/GIF-fallback/OOM/rig-removal/animator-unit-test/packer-import-limits/render-source-contract and ZIP integrity in {ARCHIVE}")
     return 0
 
 

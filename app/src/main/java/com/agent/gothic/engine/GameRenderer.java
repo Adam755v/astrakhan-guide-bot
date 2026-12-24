@@ -235,23 +235,29 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
      * the lower part of the sprite, making her appear to stand behind the bar.
      */
     private void drawWorldFamm(CharacterAnimator.Pose pose) {
-        if ((animatedGif == null || !animatedGif.isReady())
-                && layeredRig != null && currentLayerFrames != null && !currentLayerFrames.isEmpty()) {
+        CharacterRenderSource source = getCharacterRenderSource();
+        if (source == CharacterRenderSource.LAYERED_RIG) {
             drawWorldFammLayers(pose);
             return;
         }
         int characterTexture = activeCharacterTexture();
-        CharacterSpriteAtlas.Frame frame = (animatedGif != null && animatedGif.isReady())
-                ? null : currentCharacterFrame;
-        if (characterTexture == 0 || (frame == null && portrait == null && animatedGif == null)) return;
+        CharacterSpriteAtlas.Frame frame = source == CharacterRenderSource.FLIPBOOK
+                ? currentCharacterFrame : null;
+        if (source == CharacterRenderSource.NONE || characterTexture == 0) return;
 
         float time = (float)(System.nanoTime() * 1.0e-9);
         float bob = (float)Math.sin(time * 2.0f) * .025f + pose.offsetY * .20f;
         float scale = Math.max(.94f, Math.min(1.06f, pose.scale));
         float spriteHeight = 3.72f * scale;
-        float aspect = frame != null ? (float)frame.width / Math.max(1, frame.height)
-                : (animatedGif != null && animatedGif.isReady() ? animatedGif.getAspect()
-                : (portrait == null ? .68f : (float)portrait.getWidth() / Math.max(1, portrait.getHeight())));
+        float aspect;
+        if (frame != null) {
+            aspect = (float) frame.width / Math.max(1, frame.height);
+        } else if (source == CharacterRenderSource.GIF && animatedGif != null && animatedGif.isReady()) {
+            aspect = animatedGif.getAspect();
+        } else {
+            aspect = portrait == null ? .68f
+                    : (float) portrait.getWidth() / Math.max(1, portrait.getHeight());
+        }
         float spriteWidth = spriteHeight * aspect;
         float u0 = frame == null ? 0f : frame.u0;
         float u1 = frame == null ? 1f : frame.u1;
@@ -653,22 +659,33 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         if (previous != null) previous.releaseTexture();
     }
 
-    private int activeCharacterTexture() {
+    /** Resolve once so the chosen texture and its drawing/UV path always agree. */
+    private CharacterRenderSource getCharacterRenderSource() {
         boolean rigReady = layeredRig != null && currentLayerFrames != null
                 && !currentLayerFrames.isEmpty() && layeredRig.getTextureId() != 0;
-        if (rigReady && layeredRig.hasAnimation(world.getAnimator().getClip())) {
-            return layeredRig.getTextureId();
+        boolean rigHasClip = rigReady && layeredRig.hasAnimation(world.getAnimator().getClip());
+        boolean gifReady = animatedGif != null && animatedGif.isReady()
+                && animatedGif.getTextureId() != 0;
+        boolean flipbookReady = characterAtlas != null && currentCharacterFrame != null
+                && characterAtlas.getTextureId() != 0;
+        boolean portraitReady = portraitTexture != 0 && portrait != null;
+        return CharacterRenderSource.choose(
+                rigReady, rigHasClip, gifReady, flipbookReady, portraitReady);
+    }
+
+    private int activeCharacterTexture() {
+        switch (getCharacterRenderSource()) {
+            case LAYERED_RIG:
+                return layeredRig == null ? 0 : layeredRig.getTextureId();
+            case GIF:
+                return animatedGif == null ? 0 : animatedGif.getTextureId();
+            case FLIPBOOK:
+                return characterAtlas == null ? 0 : characterAtlas.getTextureId();
+            case PORTRAIT:
+                return portraitTexture;
+            default:
+                return 0;
         }
-        // A separately imported GIF fills only clips that the layered rig does not provide.
-        if (animatedGif != null && animatedGif.isReady() && animatedGif.getTextureId() != 0) {
-            return animatedGif.getTextureId();
-        }
-        if (rigReady) return layeredRig.getTextureId();
-        if (characterAtlas != null && currentCharacterFrame != null
-                && characterAtlas.getTextureId() != 0) {
-            return characterAtlas.getTextureId();
-        }
-        return portraitTexture;
     }
 
     private void loadPortrait() {
