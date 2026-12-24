@@ -14,6 +14,7 @@ public final class GameWorld {
     private float pitch;
     private boolean menu = true;
     private boolean paused;
+    private boolean journalOpen;
     private boolean dialogueOpen;
     private String[] dialogue = new String[0];
     private int dialogueIndex;
@@ -47,17 +48,39 @@ public final class GameWorld {
     }
 
     public synchronized void openPauseMenu() {
-        if (dialogueOpen) return;
+        if (dialogueOpen || puzzleOpen || journalOpen || menu) return;
         paused = true;
-        status = "Пауза. Нажми «Продолжить», чтобы вернуться.";
+        save();
+        status = "Пауза. Прогресс сохранён.";
     }
 
     public synchronized void resumeGame() {
         paused = false;
     }
 
+    public synchronized void returnToMenu() {
+        save();
+        menu = true;
+        paused = false;
+        journalOpen = false;
+        puzzleOpen = false;
+        dialogueOpen = false;
+        dialogue = new String[0];
+        animator.play(CharacterAnimator.Clip.IDLE);
+    }
+
+    public synchronized void openJournal() {
+        if (menu || paused || dialogueOpen || puzzleOpen || journalOpen) return;
+        journalOpen = true;
+    }
+
+    public synchronized void closeJournal() {
+        journalOpen = false;
+    }
+
     public synchronized boolean isMenu() { return menu; }
     public synchronized boolean isPaused() { return paused; }
+    public synchronized boolean isJournalOpen() { return journalOpen; }
     public synchronized boolean hasDialogue() { return dialogueOpen; }
     public synchronized String getDialogueLine() {
         if (!dialogueOpen || dialogue.length == 0) return "";
@@ -136,6 +159,7 @@ public final class GameWorld {
     public synchronized void interact() {
         if (menu) { startGame(); return; }
         if (paused) { resumeGame(); return; }
+        if (journalOpen) { closeJournal(); return; }
         if (dialogueOpen) { advanceDialogue(); return; }
         if (puzzleOpen) return;
 

@@ -32,6 +32,9 @@ public final class GameHudView extends View {
     private final RectF sprintRect = new RectF();
     private final RectF continueRect = new RectF();
     private final RectF pauseRect = new RectF();
+    private final RectF journalRect = new RectF();
+    private final RectF journalCloseRect = new RectF();
+    private final RectF returnMenuRect = new RectF();
     private final RectF[] runeRects = {new RectF(),new RectF(),new RectF()};
 
     public GameHudView(Context context, GameWorld world, GameInput input) {
@@ -103,9 +106,10 @@ public final class GameHudView extends View {
             drawMenu(canvas);
         } else {
             drawHud(canvas);
-            if (world.hasDialogue()) drawDialogue(canvas);
-            if (world.isPuzzleOpen()) drawPuzzle(canvas);
-            if (world.isPaused()) drawPause(canvas);
+            if (world.isJournalOpen()) drawJournal(canvas);
+            else if (world.hasDialogue()) drawDialogue(canvas);
+            else if (world.isPuzzleOpen()) drawPuzzle(canvas);
+            else if (world.isPaused()) drawPause(canvas);
         }
         postInvalidateOnAnimation();
     }
@@ -142,7 +146,11 @@ public final class GameHudView extends View {
         c.drawText("PANDÆMONIUM  ·  FAMM SOULE",d(26),d(28),p);
         p.setTextSize(d(12));p.setColor(Color.WHITE);
         c.drawText(world.getObjective(),d(26),d(47),p);
-        pauseRect.set(width-d(56),d(16),width-d(22),d(52));
+        journalRect.set(width-d(100),d(16),width-d(62),d(52));
+        panel(c,journalRect,0xFF302044,0xFFB97CC8);
+        p.setTextAlign(Paint.Align.CENTER);p.setTextSize(d(17));p.setColor(0xFFFFE7F5);
+        c.drawText("☷",journalRect.centerX(),journalRect.centerY()+d(6),p);
+        pauseRect.set(width-d(56),d(16),width-d(18),d(52));
         panel(c,pauseRect,0xFF482344,0xFFFFA9D6);
         p.setTextAlign(Paint.Align.CENTER);p.setTextSize(d(16));p.setColor(0xFFFFE7F5);
         c.drawText("Ⅱ",pauseRect.centerX(),pauseRect.centerY()+d(6),p);
@@ -251,10 +259,74 @@ public final class GameHudView extends View {
     private void drawPause(Canvas c) {
         p.setColor(0xD9090412);c.drawRect(0,0,width,height,p);
         p.setTextAlign(Paint.Align.CENTER);p.setTextSize(d(26));p.setColor(0xFFFF9BD1);
-        c.drawText("ПАУЗА",width*.5f,height*.42f,p);
-        continueRect.set(width*.5f-d(115),height*.52f,width*.5f+d(115),height*.52f+d(48));
+        c.drawText("ПАУЗА",width*.5f,height*.34f,p);
+        p.setTextSize(d(10));p.setColor(0xFFD8BBD9);
+        c.drawText("ПРОГРЕСС СОХРАНЁН",width*.5f,height*.41f,p);
+        continueRect.set(width*.5f-d(130),height*.49f,width*.5f+d(130),height*.49f+d(48));
         panel(c,continueRect,0xFF4C214C,0xFFFFB1DA);
-        p.setColor(Color.WHITE);p.setTextSize(d(13));c.drawText("ПРОДОЛЖИТЬ",continueRect.centerX(),continueRect.centerY()+d(4),p);
+        p.setColor(Color.WHITE);p.setTextSize(d(13));
+        c.drawText("ПРОДОЛЖИТЬ",continueRect.centerX(),continueRect.centerY()+d(4),p);
+        returnMenuRect.set(width*.5f-d(130),height*.62f,width*.5f+d(130),height*.62f+d(44));
+        panel(c,returnMenuRect,0xFF2A1A38,0xFFB97CC8);
+        p.setColor(0xFFFFE7F5);p.setTextSize(d(11));
+        c.drawText("СОХРАНИТЬ И В МЕНЮ",returnMenuRect.centerX(),returnMenuRect.centerY()+d(4),p);
+    }
+
+    private void drawJournal(Canvas c) {
+        p.setColor(0xE9090412);
+        c.drawRect(0,0,width,height,p);
+        RectF card = new RectF(width*.18f,height*.10f,width*.82f,height*.90f);
+        panel(c,card,0xF31B0F2A,0xFFE68AC0);
+
+        p.setTextAlign(Paint.Align.CENTER);
+        p.setTypeface(android.graphics.Typeface.create("serif",android.graphics.Typeface.BOLD));
+        p.setTextSize(d(23));p.setColor(0xFFFFA8D8);
+        c.drawText("ЖУРНАЛ ПАНДÆМОНИУМА",card.centerX(),card.top+d(38),p);
+
+        p.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        p.setTextAlign(Paint.Align.LEFT);
+        p.setTextSize(d(11));p.setColor(0xFFFF9BD1);
+        c.drawText("ТЕКУЩАЯ ЦЕЛЬ",card.left+d(24),card.top+d(76),p);
+        p.setTypeface(android.graphics.Typeface.DEFAULT);
+        p.setTextSize(d(13));p.setColor(0xFFFFF0FA);
+        drawWrapped(c,world.getObjective(),card.left+d(24),card.top+d(100),card.width()-d(48),d(18));
+
+        p.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        p.setTextSize(d(11));p.setColor(0xFFFF9BD1);
+        c.drawText("СОБРАННЫЕ ПЕЧАТИ",card.left+d(24),card.top+d(145),p);
+        String[] sealNames = {"Искра","Сумрак","Отражение"};
+        for (int i=0;i<3;i++) {
+            boolean found = world.isSigilCollected(i);
+            p.setTextSize(d(12));p.setColor(found ? 0xFFFFD8EF : 0xFF8F7B98);
+            c.drawText((found ? "✓  " : "○  ") + sealNames[i],
+                    card.left+d(30),card.top+d(172+i*22),p);
+        }
+
+        p.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        p.setTextSize(d(11));p.setColor(0xFFFF9BD1);
+        c.drawText("ВОСПОМИНАНИЯ ТАЙНОЙ КОМНАТЫ",
+                card.left+d(250),card.top+d(145),p);
+        String[] memories = {"Старый портрет","Осколок памяти","Освобождённый светляк"};
+        boolean[] found = {world.isPaintingFound(),world.isMemoryFound(),world.isSpiritFreed()};
+        for (int i=0;i<memories.length;i++) {
+            p.setTextSize(d(11));p.setColor(found[i] ? 0xFFFFD8EF : 0xFF8F7B98);
+            c.drawText((found[i] ? "✓  " : "○  ") + memories[i],
+                    card.left+d(256),card.top+d(172+i*22),p);
+        }
+
+        p.setTypeface(android.graphics.Typeface.DEFAULT);
+        p.setTextAlign(Paint.Align.LEFT);
+        p.setTextSize(d(10));p.setColor(0xFFD8BBD9);
+        String state = world.isRuneSolved() ? "Финальная загадка решена."
+                : world.isSecretOpen() ? "Зеркало открыто. Исследуй скрытую комнату."
+                : "Собери три печати, чтобы открыть зеркало.";
+        c.drawText(state,card.left+d(24),card.bottom-d(54),p);
+
+        journalCloseRect.set(card.centerX()-d(90),card.bottom-d(42),
+                card.centerX()+d(90),card.bottom-d(8));
+        panel(c,journalCloseRect,0xFF482344,0xFFFFB1DA);
+        p.setTextAlign(Paint.Align.CENTER);p.setTextSize(d(11));p.setColor(Color.WHITE);
+        c.drawText("ЗАКРЫТЬ",journalCloseRect.centerX(),journalCloseRect.centerY()+d(4),p);
     }
 
     private void drawWrapped(Canvas c,String text,float x,float y,float maxWidth,float lineHeight) {
@@ -292,9 +364,21 @@ public final class GameHudView extends View {
             invalidate();
             return true;
         }
+        if (world.isJournalOpen()) {
+            releaseGamePointers();
+            if (action == MotionEvent.ACTION_UP
+                    && journalCloseRect.contains(event.getX(), event.getY())) {
+                world.closeJournal();
+            }
+            invalidate();
+            return true;
+        }
         if (world.isPaused()) {
             releaseGamePointers();
-            if (action == MotionEvent.ACTION_UP && continueRect.contains(event.getX(), event.getY())) world.resumeGame();
+            if (action == MotionEvent.ACTION_UP) {
+                if (continueRect.contains(event.getX(), event.getY())) world.resumeGame();
+                else if (returnMenuRect.contains(event.getX(), event.getY())) world.returnToMenu();
+            }
             invalidate();
             return true;
         }
@@ -319,6 +403,12 @@ public final class GameHudView extends View {
             final float x = event.getX(actionIndex);
             final float y = event.getY(actionIndex);
 
+            if (action == MotionEvent.ACTION_DOWN && journalRect.contains(x, y)) {
+                world.openJournal();
+                releaseGamePointers();
+                invalidate();
+                return true;
+            }
             if (action == MotionEvent.ACTION_DOWN && pauseRect.contains(x, y)) {
                 world.openPauseMenu();
                 releaseGamePointers();
