@@ -1,7 +1,9 @@
 package com.agent.gothic.ui;
 
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.Canvas;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -35,12 +37,17 @@ public final class GameHudView extends View {
     private final RectF journalRect = new RectF();
     private final RectF journalCloseRect = new RectF();
     private final RectF returnMenuRect = new RectF();
+    private final RectF settingsRect = new RectF();
+    private final SharedPreferences gameSettings;
+    private float cameraSensitivity = 1f;
     private final RectF[] runeRects = {new RectF(),new RectF(),new RectF()};
 
     public GameHudView(Context context, GameWorld world, GameInput input) {
         super(context);
         this.world = world;
         this.input = input;
+        gameSettings = context.getSharedPreferences("famm_game_settings", Context.MODE_PRIVATE);
+        cameraSensitivity = gameSettings.getFloat("camera_sensitivity", 1f);
         density = getResources().getDisplayMetrics().density;
         setLayerType(View.LAYER_TYPE_HARDWARE, null);
         setFocusable(true);
@@ -317,10 +324,28 @@ public final class GameHudView extends View {
         panel(c,continueRect,0xFF4C214C,0xFFFFB1DA);
         p.setColor(Color.WHITE);p.setTextSize(d(13));
         c.drawText("ПРОДОЛЖИТЬ",continueRect.centerX(),continueRect.centerY()+d(4),p);
-        returnMenuRect.set(width*.5f-d(130),height*.62f,width*.5f+d(130),height*.62f+d(44));
+        settingsRect.set(width*.5f-d(130),height*.62f,width*.5f+d(130),height*.62f+d(42));
+        panel(c,settingsRect,0xFF302044,0xFFB97CC8);
+        p.setColor(0xFFFFE7F5);p.setTextSize(d(11));
+        c.drawText("НАСТРОЙКИ УПРАВЛЕНИЯ",settingsRect.centerX(),settingsRect.centerY()+d(4),p);
+        returnMenuRect.set(width*.5f-d(130),height*.76f,width*.5f+d(130),height*.76f+d(42));
         panel(c,returnMenuRect,0xFF2A1A38,0xFFB97CC8);
         p.setColor(0xFFFFE7F5);p.setTextSize(d(11));
         c.drawText("СОХРАНИТЬ И В МЕНЮ",returnMenuRect.centerX(),returnMenuRect.centerY()+d(4),p);
+    }
+
+    private void showSettingsDialog() {
+        String[] levels = {"Низкая", "Обычная", "Высокая"};
+        int selected = cameraSensitivity < .85f ? 0 : (cameraSensitivity > 1.15f ? 2 : 1);
+        new AlertDialog.Builder(getContext())
+                .setTitle("Чувствительность обзора")
+                .setSingleChoiceItems(levels, selected, (dialog, which) -> {
+                    cameraSensitivity = new float[]{.75f, 1f, 1.35f}[which];
+                    gameSettings.edit().putFloat("camera_sensitivity", cameraSensitivity).apply();
+                    dialog.dismiss();
+                })
+                .setNegativeButton("Закрыть", null)
+                .show();
     }
 
     private void drawJournal(Canvas c) {
@@ -428,6 +453,7 @@ public final class GameHudView extends View {
             releaseGamePointers();
             if (action == MotionEvent.ACTION_UP) {
                 if (continueRect.contains(event.getX(), event.getY())) world.resumeGame();
+                else if (settingsRect.contains(event.getX(), event.getY())) showSettingsDialog();
                 else if (returnMenuRect.contains(event.getX(), event.getY())) world.returnToMenu();
             }
             invalidate();
@@ -502,8 +528,8 @@ public final class GameHudView extends View {
                 if (index >= 0) {
                     float x = event.getX(index);
                     float y = event.getY(index);
-                    input.addTurn((x - lookLastX) * .0065f);
-                    input.addPitch(-(y - lookLastY) * .0052f);
+                    input.addTurn((x - lookLastX) * .0065f * cameraSensitivity);
+                    input.addPitch(-(y - lookLastY) * .0052f * cameraSensitivity);
                     lookLastX = x;
                     lookLastY = y;
                 }

@@ -248,10 +248,17 @@ public final class GameWorld {
             return;
         }
         if (secretOpen && near(17.0f, 4.3f, 1.6f)) {
-            puzzleOpen = true;
-            puzzleIndex = 0;
-            puzzleHint = "Запомни последовательность: Луна → Звезда → Ключ.";
-            animator.play(CharacterAnimator.Clip.INSPECT);
+            if (!paintingFound || !memoryFound || !spiritFreed) {
+                showDialogue(new String[]{
+                        "На алтаре видны три пустые выемки. Руны пока не откликаются.",
+                        "«Сначала собери три воспоминания в этой комнате. Тогда алтарь откроется.»"
+                }, CharacterAnimator.Clip.THINK);
+            } else {
+                puzzleOpen = true;
+                puzzleIndex = 0;
+                puzzleHint = "Запомни последовательность: Луна → Звезда → Ключ.";
+                animator.play(CharacterAnimator.Clip.INSPECT);
+            }
             return;
         }
 
@@ -381,7 +388,10 @@ public final class GameWorld {
         if (near(7f, 2.70f, 2f)) return "E · ПОГОВОРИТЬ С ФАММ";
         if (nearestSigil() >= 0) return "E · НАЙТИ ПЕЧАТЬ";
         if (near(12.4f, 2.35f, 1.9f)) return "E · ОСМОТРЕТЬ ЗЕРКАЛО";
-        if (secretOpen && near(17f, 4.3f, 1.6f)) return "E · ИССЛЕДОВАТЬ АЛТАРЬ";
+        if (secretOpen && near(17f, 4.3f, 1.6f)) {
+            boolean memoriesReady = paintingFound && memoryFound && spiritFreed;
+            return memoriesReady ? "E · РЕШИТЬ ЗАГАДКУ" : "E · ОСМОТРЕТЬ АЛТАРЬ";
+        }
         if (secretOpen && (near(16.2f, 4.3f, 1.8f) || near(17.1f, 7f, 1.7f) || near(15.7f, 9f, 1.7f))) return "E · ОСМОТРЕТЬ";
         if (near(3.2f, 5.7f, 1.7f) || near(2.4f, 10.2f, 1.7f)) return "E · ОСМОТРЕТЬ";
         return "";
