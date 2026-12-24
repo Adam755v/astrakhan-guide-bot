@@ -213,10 +213,10 @@ public final class GalleryActivity extends Activity {
         rigLp.setMargins(d(2), 0, d(5), 0);
         top.addView(addRig, rigLp);
 
-        TextView count = text(items.size() + " АРТОВ · " + countInstalledAnimations() + "/16 GIF", 8, muted, true);
+        TextView count = text(items.size() + " АРТОВ · " + countAvailableAnimations() + "/16 GIF", 8, muted, true);
         count.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
         count.setOnClickListener(v -> manageAnimations());
-        count.setContentDescription("Управление установленными GIF-анимациями");
+        count.setContentDescription("Управление пользовательскими GIF-анимациями");
         top.addView(count, new LinearLayout.LayoutParams(0, -1, 1));
         root.addView(top, new LinearLayout.LayoutParams(-1, d(42)));
 
@@ -230,7 +230,7 @@ public final class GalleryActivity extends Activity {
         root.addView(sub);
 
         TextView hint = text(
-                "«＋ GIF» подключает отдельные клипы. «＋ RIG» устанавливает пакет famm_rig.zip из двух файлов — famm_rig.json и famm_layers_atlas.webp. Новый риг подхватится автоматически без переустановки APK.",
+                "Встроенные GIF-клипы уже доступны. «＋ GIF» заменяет выбранные реакции пользовательскими файлами; «＋ RIG» устанавливает пакет famm_rig.zip из famm_rig.json и famm_layers_atlas.webp.",
                 10, muted, false);
         hint.setPadding(0, 0, 0, d(10));
         root.addView(hint);
@@ -500,9 +500,9 @@ public final class GalleryActivity extends Activity {
         }
 
         AlertDialog.Builder dialog = new AlertDialog.Builder(this)
-                .setTitle("Установленные GIF · " + installed.size() + "/16");
+                .setTitle("Пользовательские GIF · " + installed.size() + "/16");
         if (installed.isEmpty()) {
-            dialog.setMessage("Пользовательские GIF пока не установлены. Импортируй клипы с именами IDLE.gif, TALK.gif, WAVE.gif и т. д.");
+            dialog.setMessage("Встроенные анимации доступны: 16/16. Пользовательские замены пока не установлены. Импортируй GIF с именами IDLE.gif, TALK.gif, WAVE.gif и т. д., чтобы заменить отдельные клипы.");
         } else {
             dialog.setItems(labels.toArray(new String[0]),
                     (window, which) -> confirmRemoveAnimation(installed.get(which)));
@@ -539,12 +539,19 @@ public final class GalleryActivity extends Activity {
                 .show();
     }
 
-    private int countInstalledAnimations() {
+    private int countAvailableAnimations() {
         File directory = new File(getFilesDir(), "animations");
-        if (!directory.isDirectory()) return 0;
         int count = 0;
         for (String clip : ANIMATION_CLIPS) {
-            if (new File(directory, clip + ".gif").isFile()) count++;
+            if (new File(directory, clip + ".gif").isFile()) {
+                count++;
+                continue;
+            }
+            try (InputStream ignored = getAssets().open("animations/" + clip + ".gif")) {
+                count++;
+            } catch (IOException ignored) {
+                // A missing bundled clip is reflected in the gallery counter.
+            }
         }
         return count;
     }
