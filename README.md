@@ -1,52 +1,68 @@
 # Pandæmonium: Mirror of Memories — Native Android game
 
-A first-person fantasy exploration game built in Java and OpenGL ES 2.0. Rendering, input, character state, dialogue, puzzle logic and save data run natively on Android. There is no WebView or browser game layer.
+**Version:** 0.25.2  
+**Application ID:** `com.agent.gothic`  
+**Platform:** Android 7.0+ (API 24+)  
+**Engine:** Java 17 + OpenGL ES 2.0
 
-## Native engine (v0.19.0)
+A native first-person fantasy exploration adventure. Rendering, input, character state, dialogue, puzzle logic, gallery and save data run directly on Android. There is no WebView or browser-game layer.
 
-- First-person 3D lounge, native touch controls, collision, dialogue and local save state.
-- The OpenGL renderer calls the layered character rig directly and falls back to the existing atlas/portrait when no rig manifest exists.
-- Independent transparent body/hair/face/arm/mouth layers with z-order, pivots and interpolated transforms.
-- A separate facial-expression channel: neutral, smile, happy, talking, thinking, laughing, surprised, annoyed, worried, shy and confused.
-- Body clips and face expressions are separate. A TALK body/mouth clip does not restart body transforms.
-- `pack_famm_rig.py` combines aligned transparent PNG animation frames and expression sprites into a lossless WebP atlas plus JSON manifest.
+## Gameplay
 
-## Layered Famm source layout
+- Explore a 3D gothic lounge with collision and first-person camera controls.
+- Talk to Famm and inspect environmental objects.
+- Find three hidden seals to activate the mirror.
+- Explore the newly opened chamber and recover three memories.
+- Complete the three-rune puzzle and return to Famm for the ending.
+- Progress is saved locally and restored on the next launch.
 
-Prepare transparent PNGs aligned to one common canvas:
+## Controls
 
-    famm_source/
-      IDLE/
-        body/0001.png
-        back_hair/0001.png
-        front_hair/0001.png
-        face/0001.png
-      TALK/
-        mouth/0001.png
-        mouth/0002.png
-      GREET/
-        arm/0001.png
-      EXPRESSIONS/
-        NEUTRAL/face/0001.png
-        SMILE/face/0001.png
-        SURPRISED/face/0001.png
+- **Left virtual stick:** move.
+- **Right side drag:** look around.
+- **Run:** move faster while held.
+- **E / Action:** talk, collect, inspect or interact.
+- **Journal icon:** open the objective log and live minimap.
+- **Pause icon:** resume, configure camera sensitivity, or save and return to the title menu.
+- **Android Back:** closes the current overlay, closes the journal/puzzle, resumes from pause, or opens pause.
 
-Install Pillow and run:
+## Character animation
 
-    python -m pip install pillow
-    python pack_famm_rig.py famm_source app/src/main/assets
+The renderer supports pre-rendered GIF clips. Import them from the in-game Famm Gallery with **＋ GIF**. The importer accepts these exact uppercase filenames:
 
-This generates `famm_layers_atlas.webp` and `famm_rig.json`. Keep source artwork and creator/permission records separately. The packer does not scrape websites or extract files from another application.
+`IDLE.gif`, `LISTEN.gif`, `TALK.gif`, `GREET.gif`, `WAVE.gif`, `THINK.gif`, `LAUGH.gif`, `POINT.gif`, `NOD.gif`, `SHRUG.gif`, `SURPRISE.gif`, `ANNOYED.gif`, `WORRIED.gif`, `CELEBRATE.gif`, `SHY.gif`, `INSPECT.gif`.
 
-**Current artwork status:** this repository contains the originally supplied still portrait, not complete transparent body/hair/face layers or facial-expression frames. The renderer and packing pipeline are now connected; actual multi-layer animation appears once those PNG source frames are added.
+Select multiple GIF files at once. The app validates each file, copies it unchanged into private app storage, and the renderer detects newly imported clips without reinstalling the APK. Large source clips are downscaled at runtime for mobile rendering, and texture upload is capped at approximately 30 updates per second.
 
-## Character gallery (v0.19.0)
+**Bundled-art status:** the repository includes a still Famm portrait and the connected animation playback/import system. It does not claim to contain missing original animation clips; those can be imported through the gallery.
 
-- Native gallery with multi-select image import, category filters and fullscreen view.
-- Long-press imported items to edit title, artist, source, category and permission note.
+## Famm Gallery
+
+- Import multiple still images from the device.
+- Import GIF clips for character states.
+- Filter still images by category and open them fullscreen.
+- Edit title, creator, source, category and permission notes for imported still images.
 - Remove gallery entries without deleting the original device file.
-- Large images are downsampled for previews.
 
-## Build
+## Build from source
 
-GitHub Actions runs `gradle clean assembleDebug` with Java 17 and Android SDK 35. The debug artifact is named `Pandemonium-Native-Android-debug-v0.19.0`.
+Requirements:
+- Android Studio with JDK 17.
+- Android SDK Platform 35 and Build Tools 35.0.0.
+- Gradle 8.9.
+
+Open the project root in Android Studio and sync the Gradle project. From a terminal, build the debug APK with:
+
+```bash
+gradle --no-daemon clean assembleDebug
+```
+
+The GitHub Actions workflow runs Python validation for the asset packer and GIF clips, then builds `app/build/outputs/apk/debug/app-debug.apk`.
+
+## Source layout
+
+- `app/src/main/java/com/agent/gothic/engine/` — 3D renderer, world state, input, character animation and GIF texture.
+- `app/src/main/java/com/agent/gothic/ui/` — HUD, dialogue, journal, puzzle and gallery.
+- `app/src/main/assets/` — bundled portraits, animation templates and gallery catalogue.
+- `tools/validate_animation_assets.py` — validates optional GIF clips before the Android build.
+- `pack_famm_rig.py` — optional layered-atlas packing utility.
