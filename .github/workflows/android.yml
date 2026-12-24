@@ -37,18 +37,21 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Pandemonium-Native-Android-debug-v0.25.2
+          name: Pandemonium-Native-Android-debug-v0.25.3
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+      - name: Generate Gradle Wrapper
+        run: gradle wrapper --gradle-version 8.9 --distribution-type bin
       - name: Package Android Studio source project
         run: |
           mkdir -p dist
-          git archive --format=zip --prefix=Pandemonium-Native-Android-v0.25.2/ HEAD -o dist/Pandemonium-Native-Android-source-v0.25.2.zip
+          zip -qr dist/Pandemonium-Native-Android-source-v0.25.3.zip . \
+            -x ".git/*" ".gradle/*" "app/build/*" "dist/*"
       - name: Upload source project
         uses: actions/upload-artifact@v4
         with:
-          name: Pandemonium-Native-Android-source-v0.25.2
+          name: Pandemonium-Native-Android-source-v0.25.3
           path: dist/Pandemonium-Native-Android-source-v0.25.2.zip
           if-no-files-found: error
           retention-days: 14
