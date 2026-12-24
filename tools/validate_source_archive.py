@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 import zipfile
 
-ARCHIVE = Path("dist/Pandemonium-Native-Android-source-v0.44.0.zip")
+ARCHIVE = Path("dist/Pandemonium-Native-Android-source-v0.45.0.zip")
 REQUIRED = {
     "gradlew",
     "gradlew.bat",
@@ -25,6 +25,25 @@ REQUIRED = {
     "app/src/main/java/com/agent/gothic/ui/GalleryActivity.java",
     "app/src/main/assets/famm_portrait.webp",
     "app/src/main/assets/famm_dialogue.webp",
+    "tools/generate_famm_gifs.py",
+    "tools/validate_animation_assets.py",
+    "app/src/main/assets/animations/README.md",
+    "app/src/main/assets/animations/IDLE.gif",
+    "app/src/main/assets/animations/LISTEN.gif",
+    "app/src/main/assets/animations/TALK.gif",
+    "app/src/main/assets/animations/GREET.gif",
+    "app/src/main/assets/animations/WAVE.gif",
+    "app/src/main/assets/animations/THINK.gif",
+    "app/src/main/assets/animations/LAUGH.gif",
+    "app/src/main/assets/animations/POINT.gif",
+    "app/src/main/assets/animations/NOD.gif",
+    "app/src/main/assets/animations/SHRUG.gif",
+    "app/src/main/assets/animations/SURPRISE.gif",
+    "app/src/main/assets/animations/ANNOYED.gif",
+    "app/src/main/assets/animations/WORRIED.gif",
+    "app/src/main/assets/animations/CELEBRATE.gif",
+    "app/src/main/assets/animations/SHY.gif",
+    "app/src/main/assets/animations/INSPECT.gif",
     "app/src/main/assets/gallery/index.json",
     "tools/test_famm_rig_packer.py",
     "app/src/test/java/com/agent/gothic/engine/CharacterAnimatorTest.java",
@@ -119,7 +138,7 @@ def main() -> int:
                     "КЛИПЫ",
                     "manageAnimations()",
                     "confirmRemoveAnimation(File animation)",
-                    "Установленные GIF",
+                    "Пользовательские GIF",
                 ),
                 "app/src/main/java/com/agent/gothic/engine/LayeredCharacterRig.java": (
                     "installedRigVersion(Context context)",
@@ -219,6 +238,22 @@ def main() -> int:
                 "invalid layer ID",
                 "unsupported expression",
             )
+            rig_contracts["app/src/main/java/com/agent/gothic/ui/GalleryActivity.java"] += (
+                "countAvailableAnimations()",
+                "Встроенные анимации доступны: 16/16",
+            )
+            rig_contracts["tools/generate_famm_gifs.py"] = (
+                '"IDLE": (16, 90, "idle")',
+                '"INSPECT": (25, 50, "inspect")',
+                "def render_frame(",
+                "def make_gif(",
+            )
+            rig_contracts["tools/validate_animation_assets.py"] = (
+                "EXPECTED_DURATION_MS",
+                "complete {len(files)}/16 GIF set",
+                "famm_portrait.webp",
+                "loop_extension",
+            )
             contracts.update(rig_contracts)
             for path, required_text in contracts.items():
                 source = archive.read(path).decode("utf-8")
@@ -232,7 +267,7 @@ def main() -> int:
         print(f"ERROR: cannot read source archive: {error}", file=sys.stderr)
         return 1
 
-    print(f"OK: verified {len(REQUIRED)} project files, Gradle Wrapper, save/map/notification/puzzle-discovery/map-waypoint/live-rig-import/duration-sync/packer-bundle/GIF-fallback/OOM/rig-removal/animator-unit-test/packer-import-limits/render-source/reload-marker/rig-info/collision-geometry/rune-progress contract and ZIP integrity in {ARCHIVE}")
+    print(f"OK: verified {len(REQUIRED)} project files, Gradle Wrapper, save/map/notification/puzzle-discovery/map-waypoint/live-rig-import/duration-sync/packer-bundle/bundled-16-GIF-set/portrait-decode/GIF-duration-and-loop/webp-portrait-fix/GIF-fallback/OOM/rig-removal/animator-unit-test/packer-import-limits/render-source/reload-marker/rig-info/collision-geometry/rune-progress contract and ZIP integrity in {ARCHIVE}")
     return 0
 
 
