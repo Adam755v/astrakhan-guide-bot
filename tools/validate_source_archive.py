@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 import zipfile
 
-ARCHIVE = Path("dist/Pandemonium-Native-Android-source-v0.29.0.zip")
+ARCHIVE = Path("dist/Pandemonium-Native-Android-source-v0.30.0.zip")
 REQUIRED = {
     "gradlew",
     "gradlew.bat",
@@ -80,6 +80,8 @@ def main() -> int:
                     "public synchronized void resetStory()",
                     "autosaveElapsed >= 4f",
                     'putBoolean("has_progress", hasProgress)',
+                    'putBoolean("book_inspected", bookInspected)',
+                    "bookInspected = prefs.getBoolean(\"book_inspected\", false)",
                     "private void announceStatus(String message)",
                     "statusTimer > 0f",
                 ),
@@ -89,6 +91,8 @@ def main() -> int:
                     "ПРОДОЛЖИТЬ ИСТОРИЮ",
                     "НАЧАТЬ ЗАНОВО",
                     "private void drawStatusBanner(Canvas c)",
+                    "ПОДСКАЗКА СОХРАНЕНА В ЖУРНАЛЕ",
+                    "ЗАПИСЬ ИЗ СТАРОЙ КНИГИ",
                 ),
             }
             for path, required_text in contracts.items():
@@ -103,7 +107,7 @@ def main() -> int:
         print(f"ERROR: cannot read source archive: {error}", file=sys.stderr)
         return 1
 
-    print(f"OK: verified {len(REQUIRED)} project files, Gradle Wrapper, save/map/notification contract and ZIP integrity in {ARCHIVE}")
+    print(f"OK: verified {len(REQUIRED)} project files, Gradle Wrapper, save/map/notification/puzzle-discovery contract and ZIP integrity in {ARCHIVE}")
     return 0
 
 

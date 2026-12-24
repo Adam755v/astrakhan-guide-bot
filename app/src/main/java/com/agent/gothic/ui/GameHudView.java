@@ -389,7 +389,10 @@ public final class GameHudView extends View {
         p.setTextAlign(Paint.Align.CENTER);p.setTextSize(d(19));p.setColor(0xFFFFA8D8);
         c.drawText("АЛТАРЬ ТРЁХ РУН",panel.centerX(),panel.top+d(45),p);
         p.setTextSize(d(11));p.setColor(0xFFE8D6EA);
-        c.drawText("Луна  →  Звезда  →  Ключ",panel.centerX(),panel.top+d(78),p);
+        c.drawText(world.isBookInspected()
+                ? "ПОДСКАЗКА СОХРАНЕНА В ЖУРНАЛЕ"
+                : "НАЙДИ СТАРУЮ КНИГУ В ГЛАВНОМ ЗАЛЕ",
+                panel.centerX(),panel.top+d(78),p);
         String[] glyph={"✦","⚿","☾"};
         String[] labels={"ЗВЕЗДА","КЛЮЧ","ЛУНА"};
         float cy=panel.centerY(), gap=d(74);
@@ -510,13 +513,22 @@ public final class GameHudView extends View {
                     card.left+d(256),card.top+d(172+i*22),p);
         }
 
+        if (world.isBookInspected()) {
+            p.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            p.setTextSize(d(9));p.setColor(0xFFFFB8DF);
+            c.drawText("ЗАПИСЬ ИЗ СТАРОЙ КНИГИ",card.left+d(24),card.bottom-d(91),p);
+            p.setTypeface(android.graphics.Typeface.DEFAULT);
+            p.setTextSize(d(10));p.setColor(0xFFFFE6F5);
+            c.drawText("Луна  →  Звезда  →  Ключ",card.left+d(24),card.bottom-d(75),p);
+        }
+
         p.setTypeface(android.graphics.Typeface.DEFAULT);
         p.setTextAlign(Paint.Align.LEFT);
         p.setTextSize(d(10));p.setColor(0xFFD8BBD9);
         String state = world.isRuneSolved() ? "Финальная загадка решена."
                 : world.isSecretOpen() ? "Зеркало открыто. Исследуй скрытую комнату."
                 : "Собери три печати, чтобы открыть зеркало.";
-        c.drawText(state,card.left+d(24),card.bottom-d(54),p);
+        c.drawText(state,card.left+d(24),card.bottom-d(55),p);
 
         journalCloseRect.set(card.centerX()-d(90),card.bottom-d(42),
                 card.centerX()+d(90),card.bottom-d(8));

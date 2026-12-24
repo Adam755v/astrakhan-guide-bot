@@ -29,6 +29,7 @@ public final class GameWorld {
     private boolean spiritFreed;
     private boolean runeSolved;
     private boolean endingSeen;
+    private boolean bookInspected;
     private boolean hasProgress;
     private float autosaveElapsed;
     private float lastSavedX = 7f;
@@ -138,6 +139,7 @@ public final class GameWorld {
         spiritFreed = false;
         runeSolved = false;
         endingSeen = false;
+        bookInspected = false;
         hasProgress = false;
         puzzleIndex = 0;
         puzzleOpen = false;
@@ -174,6 +176,7 @@ public final class GameWorld {
     public synchronized boolean isMemoryFound() { return memoryFound; }
     public synchronized boolean isSpiritFreed() { return spiritFreed; }
     public synchronized boolean isRuneSolved() { return runeSolved; }
+    public synchronized boolean isBookInspected() { return bookInspected; }
     public synchronized boolean isPuzzleOpen() { return puzzleOpen; }
     public synchronized String getPuzzleHint() { return puzzleHint; }
     public synchronized float getPlayerX() { return playerX; }
@@ -311,8 +314,14 @@ public final class GameWorld {
             return;
         }
         if (near(2.4f, 10.2f, 1.7f)) {
-            showDialogue(new String[]{"На полях книги написано: «Память не исчезает — она прячется».",
-                    "«Звучит как что-то, что я когда-то говорила…»"}, CharacterAnimator.Clip.THINK);
+            bookInspected = true;
+            announceStatus("Подсказка к алтарю записана в журнале.");
+            showDialogue(new String[]{
+                    "На полях книги написано: «Память не исчезает — она прячется».",
+                    "На следующей странице выведена последовательность: «Луна → Звезда → Ключ».",
+                    "«Кажется, это поможет разгадать символы на алтаре.»"
+            }, CharacterAnimator.Clip.THINK);
+            save();
             return;
         }
         if (secretOpen && near(16.2f, 4.3f, 1.8f) && !paintingFound) {
@@ -351,7 +360,9 @@ public final class GameWorld {
             } else {
                 puzzleOpen = true;
                 puzzleIndex = 0;
-                puzzleHint = "Запомни последовательность: Луна → Звезда → Ключ.";
+                puzzleHint = bookInspected
+                        ? "Запись из книги сохранена в журнале."
+                        : "Подсказка спрятана в старой книге главного зала.";
                 animator.play(CharacterAnimator.Clip.INSPECT);
             }
             return;
@@ -386,7 +397,9 @@ public final class GameWorld {
         int[] sequence = {2, 0, 1};
         if (rune != sequence[puzzleIndex]) {
             puzzleIndex = 0;
-            puzzleHint = "Не совпало. Попробуй ещё раз: Луна → Звезда → Ключ.";
+            puzzleHint = bookInspected
+                    ? "Не совпало. Попробуй снова; запись есть в журнале."
+                    : "Не совпало. Подсказка находится в старой книге главного зала.";
             animator.play(CharacterAnimator.Clip.THINK);
             return;
         }
@@ -458,6 +471,7 @@ public final class GameWorld {
                 .putBoolean("spirit", spiritFreed)
                 .putBoolean("runes", runeSolved)
                 .putBoolean("ending", endingSeen)
+                .putBoolean("book_inspected", bookInspected)
                 .putBoolean("has_progress", hasProgress)
                 .apply();
     }
@@ -492,6 +506,7 @@ public final class GameWorld {
         spiritFreed = prefs.getBoolean("spirit", false);
         runeSolved = prefs.getBoolean("runes", false);
         endingSeen = prefs.getBoolean("ending", false);
+        bookInspected = prefs.getBoolean("book_inspected", false);
 
         if (runeSolved) {
             mirrorOpened = true;
