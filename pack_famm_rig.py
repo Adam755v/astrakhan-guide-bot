@@ -12,12 +12,25 @@ from PIL import Image
 CLIPS = {"IDLE", "LISTEN", "TALK", "GREET", "WAVE", "THINK", "LAUGH",
          "POINT", "NOD", "SHRUG", "SURPRISE", "ANNOYED", "WORRIED",
          "CELEBRATE", "SHY", "INSPECT"}
+EXPRESSIONS = {"NEUTRAL", "SMILE", "HAPPY", "TALKING", "THINKING", "LAUGHING",
+               "SURPRISED", "ANNOYED", "WORRIED", "SHY", "CONFUSED"}
 FRAME_RE = re.compile(r"(\d+)")
+LAYER_ID_RE = re.compile(r"[A-Za-z0-9_-]{1,48}")
+MAX_RIG_LAYERS = 32
+MAX_RIG_FRAMES = 2000
+MAX_RIG_DURATION_MS = 600000
+MAX_RIG_ATLAS_SIDE = 4096
+MAX_RIG_ATLAS_PIXELS = 16 * 1024 * 1024
+MAX_RIG_ATLAS_BYTES = 20 * 1024 * 1024
+MAX_RIG_MANIFEST_BYTES = 1024 * 1024
+MAX_RIG_BUNDLE_BYTES = 32 * 1024 * 1024
 
 
 def frame_number(path: Path) -> int:
     match = FRAME_RE.search(path.stem)
-    return int(match.group(1)) if match else 0
+    if not match or int(match.group(1)) < 1:
+        raise ValueError(f"{path}: frame filename must contain a positive numeric index")
+    return int(match.group(1))
 
 
 def crop_alpha(image: Image.Image):
@@ -58,7 +71,18 @@ def read_source(source: Path):
         nonlocal canvas_size
         for layer_dir in sorted(p for p in folder.iterdir() if p.is_dir()):
             layer = layer_dir.name
-            for path in sorted(layer_dir.glob("*.png"), key=frame_number):
+            if not LAYER_ID_RE.fullmatch(layer):
+                raise ValueError(f"{layer_dir}: invalid layer ID; use 1-48 letters, digits, '_' or '-'")
+            if layer not in layer_order and len(layer_order) >= MAX_RIG_LAYERS:
+                raise ValueError(f"Too many rig layers; Android accepts at most {MAX_RIG_LAYERS}")
+            frame_paths = sorted(layer_dir.glob("*.png"), key=frame_number)
+            seen_frames = set()
+            for path in frame_paths:
+                index = frame_number(path)
+                if index in seen_frames:
+                    raise ValueError(f"{layer_dir}: duplicate frame index {index}")
+                seen_frames.add(index)
+            for path in frame_paths:
                 with Image.open(path) as opened:
                     image = opened.convert("RGBA")
                 if canvas_size is None:
@@ -79,6 +103,8 @@ def read_source(source: Path):
         if name == "EXPRESSIONS":
             for expression_dir in sorted(p for p in folder.iterdir() if p.is_dir()):
                 expression = expression_dir.name.upper()
+                if expression not in EXPRESSIONS:
+                    raise ValueError(f"{expression_dir}: unsupported expression {expression}")
                 expressions.add(expression)
                 add_folder(expression_dir, "expression", expression=expression)
         elif name in CLIPS:
@@ -87,11 +113,19 @@ def read_source(source: Path):
 
     if not items or canvas_size is None:
         raise ValueError("No PNG files found in clip directories or EXPRESSIONS/")
+    canvas_aspect = canvas_size[0] / canvas_size[1]
+    if not 0.1 <= canvas_aspect <= 4.0:
+        raise ValueError(f"Canvas aspect {canvas_aspect:.4f} is outside Android's 0.1..4.0 range")
+    if len(layer_order) > MAX_RIG_LAYERS:
+        raise ValueError(f"Too many rig layers; Android accepts at most {MAX_RIG_LAYERS}")
     return items, canvas_size, layer_order, clips, expressions
 
 
 def build(items, canvas_size, layer_order, clips, expressions, output: Path, frame_ms: int):
     atlas_w, atlas_h = shelf_pack(items)
+    if (atlas_w > MAX_RIG_ATLAS_SIDE or atlas_h > MAX_RIG_ATLAS_SIDE
+            or atlas_w * atlas_h > MAX_RIG_ATLAS_PIXELS):
+        raise ValueError("Atlas exceeds Android's 4096-side / 16M-pixel limit")
     atlas = Image.new("RGBA", (atlas_w, atlas_h), (0, 0, 0, 0))
     for item in items:
         atlas.alpha_composite(item["image"], (item["atlas_x"], item["atlas_y"]))
@@ -112,6 +146,10 @@ def build(items, canvas_size, layer_order, clips, expressions, output: Path, fra
                 "pivotX": 0.5, "pivotY": 0.5
             }
         ordered = sorted(by_time.items())
+        if len(ordered) > MAX_RIG_FRAMES:
+            raise ValueError(f"{clip}: Android accepts at most {MAX_RIG_FRAMES} frames per clip")
+        if ordered and ordered[-1][0] + frame_ms > MAX_RIG_DURATION_MS:
+            raise ValueError(f"{clip}: duration exceeds Android's {MAX_RIG_DURATION_MS} ms limit")
         if ordered:
             animations[clip] = {
                 "loop": clip in {"IDLE", "LISTEN", "TALK"},
@@ -155,7 +193,10 @@ def build(items, canvas_size, layer_order, clips, expressions, output: Path, fra
         })
 
     output.mkdir(parents=True, exist_ok=True)
-    atlas.save(output / "famm_layers_atlas.webp", "WEBP", lossless=True, method=6)
+    atlas_path = output / "famm_layers_atlas.webp"
+    atlas.save(atlas_path, "WEBP", lossless=True, method=6)
+    if atlas_path.stat().st_size > MAX_RIG_ATLAS_BYTES:
+        raise ValueError(f"Atlas exceeds Android's {MAX_RIG_ATLAS_BYTES // (1024 * 1024)} MiB import limit")
     manifest = {
         "atlas": "famm_layers_atlas.webp",
         "canvasAspect": canvas_size[0] / canvas_size[1],
@@ -163,9 +204,12 @@ def build(items, canvas_size, layer_order, clips, expressions, output: Path, fra
         "animations": animations,
         "expressions": expression_map
     }
-    (output / "famm_rig.json").write_text(
+    manifest_path = output / "famm_rig.json"
+    manifest_path.write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
     )
+    if manifest_path.stat().st_size > MAX_RIG_MANIFEST_BYTES:
+        raise ValueError(f"Manifest exceeds Android's {MAX_RIG_MANIFEST_BYTES // 1024} KiB import limit")
     print(f"Atlas: {atlas_w}x{atlas_h}; layers={len(layers)}; clips={len(animations)}; expressions={len(expression_map)}; frames={len(items)}")
 
 
@@ -179,18 +223,24 @@ def main():
         help="also create famm_rig.zip with only the manifest and WebP atlas"
     )
     args = parser.parse_args()
-    if args.frame_ms < 16:
-        parser.error("--frame-ms must be >= 16")
+    if args.frame_ms < 16 or args.frame_ms > MAX_RIG_DURATION_MS:
+        parser.error(f"--frame-ms must be between 16 and {MAX_RIG_DURATION_MS}")
     if not args.source.is_dir():
         parser.error(f"Source folder not found: {args.source}")
-    items, canvas, order, clips, expressions = read_source(args.source)
-    build(items, canvas, order, clips, expressions, args.output, args.frame_ms)
-    if args.bundle:
-        bundle_path = args.output / "famm_rig.zip"
-        with zipfile.ZipFile(bundle_path, "w", compression=zipfile.ZIP_STORED) as bundle:
-            bundle.write(args.output / "famm_rig.json", "famm_rig.json")
-            bundle.write(args.output / "famm_layers_atlas.webp", "famm_layers_atlas.webp")
-        print(f"Bundle: {bundle_path}")
+    try:
+        items, canvas, order, clips, expressions = read_source(args.source)
+        build(items, canvas, order, clips, expressions, args.output, args.frame_ms)
+        if args.bundle:
+            bundle_path = args.output / "famm_rig.zip"
+            with zipfile.ZipFile(bundle_path, "w", compression=zipfile.ZIP_STORED) as bundle:
+                bundle.write(args.output / "famm_rig.json", "famm_rig.json")
+                bundle.write(args.output / "famm_layers_atlas.webp", "famm_layers_atlas.webp")
+            if bundle_path.stat().st_size > MAX_RIG_BUNDLE_BYTES:
+                bundle_path.unlink(missing_ok=True)
+                raise ValueError(f"Bundle exceeds Android's {MAX_RIG_BUNDLE_BYTES // (1024 * 1024)} MiB import limit")
+            print(f"Bundle: {bundle_path}")
+    except ValueError as error:
+        parser.error(str(error))
 
 
 if __name__ == "__main__":

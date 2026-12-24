@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 import zipfile
 
-ARCHIVE = Path("dist/Pandemonium-Native-Android-source-v0.36.0.zip")
+ARCHIVE = Path("dist/Pandemonium-Native-Android-source-v0.38.0.zip")
 REQUIRED = {
     "gradlew",
     "gradlew.bat",
@@ -26,6 +26,7 @@ REQUIRED = {
     "app/src/main/assets/gallery/index.json",
     "tools/test_famm_rig_packer.py",
     "app/src/test/java/com/agent/gothic/engine/CharacterAnimatorTest.java",
+    "pack_famm_rig.py",
     "README.md",
 }
 
@@ -152,11 +153,19 @@ def main() -> int:
             rig_contracts["pack_famm_rig.py"] = (
                 '"--bundle", action="store_true"',
                 'bundle_path = args.output / "famm_rig.zip"',
+                "MAX_RIG_LAYERS = 32",
+                "MAX_RIG_FRAMES = 2000",
+                "MAX_RIG_ATLAS_BYTES = 20 * 1024 * 1024",
+                "MAX_RIG_MANIFEST_BYTES = 1024 * 1024",
+                "MAX_RIG_BUNDLE_BYTES = 32 * 1024 * 1024",
             )
             rig_contracts["tools/test_famm_rig_packer.py"] = (
                 "EXPECTED_FILES",
                 "famm_rig.zip",
                 "assert bundle.testzip() is None",
+                "assert_android_import_contract(manifest, atlas_width, atlas_height)",
+                "invalid layer ID",
+                "unsupported expression",
             )
             contracts.update(rig_contracts)
             for path, required_text in contracts.items():
@@ -171,7 +180,7 @@ def main() -> int:
         print(f"ERROR: cannot read source archive: {error}", file=sys.stderr)
         return 1
 
-    print(f"OK: verified {len(REQUIRED)} project files, Gradle Wrapper, save/map/notification/puzzle-discovery/map-waypoint/live-rig-import/duration-sync/packer-bundle/GIF-fallback/OOM/rig-removal/animator-unit-test contract and ZIP integrity in {ARCHIVE}")
+    print(f"OK: verified {len(REQUIRED)} project files, Gradle Wrapper, save/map/notification/puzzle-discovery/map-waypoint/live-rig-import/duration-sync/packer-bundle/GIF-fallback/OOM/rig-removal/animator-unit-test/packer-import-limits contract and ZIP integrity in {ARCHIVE}")
     return 0
 
 

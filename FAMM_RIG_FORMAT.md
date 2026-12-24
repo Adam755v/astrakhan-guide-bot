@@ -21,7 +21,7 @@ Install Pillow and run:
 
 The output directory contains famm_layers_atlas.webp, famm_rig.json and famm_rig.zip.
 Import famm_rig.zip from the in-game Famm Gallery with the + RIG action.
-The ZIP contains exactly the two root-level manifest/atlas files accepted by Android.
+The ZIP contains exactly the two root-level manifest/atlas files accepted by Android. The packer enforces the app's layer, frame, canvas, duration and file-size limits before creating the bundle.
 Layer names become independent rig layer IDs. The z value controls draw order.
 IDLE/LISTEN/TALK loop; other body clips play once unless changed in the generated manifest.
 
