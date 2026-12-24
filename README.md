@@ -1,6 +1,6 @@
 # Pandæmonium: Mirror of Memories — Native Android game
 
-**Version:** 0.25.2  
+**Version:** 0.25.4  
 **Application ID:** `com.agent.gothic`  
 **Platform:** Android 7.0+ (API 24+)  
 **Engine:** Java 17 + OpenGL ES 2.0
