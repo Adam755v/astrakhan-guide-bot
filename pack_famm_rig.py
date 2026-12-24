@@ -6,6 +6,7 @@ import argparse
 import json
 import re
 from pathlib import Path
+import zipfile
 from PIL import Image
 
 CLIPS = {"IDLE", "LISTEN", "TALK", "GREET", "WAVE", "THINK", "LAUGH",
@@ -173,6 +174,10 @@ def main():
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--frame-ms", type=int, default=100)
+    parser.add_argument(
+        "--bundle", action="store_true",
+        help="also create famm_rig.zip with only the manifest and WebP atlas"
+    )
     args = parser.parse_args()
     if args.frame_ms < 16:
         parser.error("--frame-ms must be >= 16")
@@ -180,6 +185,12 @@ def main():
         parser.error(f"Source folder not found: {args.source}")
     items, canvas, order, clips, expressions = read_source(args.source)
     build(items, canvas, order, clips, expressions, args.output, args.frame_ms)
+    if args.bundle:
+        bundle_path = args.output / "famm_rig.zip"
+        with zipfile.ZipFile(bundle_path, "w", compression=zipfile.ZIP_STORED) as bundle:
+            bundle.write(args.output / "famm_rig.json", "famm_rig.json")
+            bundle.write(args.output / "famm_layers_atlas.webp", "famm_layers_atlas.webp")
+        print(f"Bundle: {bundle_path}")
 
 
 if __name__ == "__main__":

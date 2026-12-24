@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 import zipfile
 
-ARCHIVE = Path("dist/Pandemonium-Native-Android-source-v0.33.0.zip")
+ARCHIVE = Path("dist/Pandemonium-Native-Android-source-v0.34.0.zip")
 REQUIRED = {
     "gradlew",
     "gradlew.bat",
@@ -24,6 +24,7 @@ REQUIRED = {
     "app/src/main/assets/famm_portrait.webp",
     "app/src/main/assets/famm_dialogue.webp",
     "app/src/main/assets/gallery/index.json",
+    "tools/test_famm_rig_packer.py",
     "README.md",
 }
 
@@ -113,9 +114,11 @@ def main() -> int:
                 "app/src/main/java/com/agent/gothic/engine/GameRenderer.java": (
                     "refreshUserLayeredRig(long nowNs)",
                     "LayeredCharacterRig.installedRigVersion(context)",
-                    "getOneShotDurationMs(CharacterAnimator.Clip clip)",
                 ),
             }
+            rig_contracts["app/src/main/java/com/agent/gothic/engine/LayeredCharacterRig.java"] += (
+                "getOneShotDurationMs(CharacterAnimator.Clip clip)",
+            )
             rig_contracts["app/src/main/java/com/agent/gothic/engine/CharacterAnimator.java"] = (
                 "update(float dt, int clipDurationOverrideMs)",
                 "clipDurationOverrideMs",
@@ -123,6 +126,15 @@ def main() -> int:
             rig_contracts["app/src/main/java/com/agent/gothic/ui/GalleryActivity.java"] += (
                 "hasInstalledRig()",
                 "RIG ✓",
+            )
+            rig_contracts["pack_famm_rig.py"] = (
+                'parser.add_argument("--bundle"',
+                'bundle_path = args.output / "famm_rig.zip"',
+            )
+            rig_contracts["tools/test_famm_rig_packer.py"] = (
+                "EXPECTED_FILES",
+                "famm_rig.zip",
+                "assert bundle.testzip() is None",
             )
             contracts.update(rig_contracts)
             for path, required_text in contracts.items():
@@ -137,7 +149,7 @@ def main() -> int:
         print(f"ERROR: cannot read source archive: {error}", file=sys.stderr)
         return 1
 
-    print(f"OK: verified {len(REQUIRED)} project files, Gradle Wrapper, save/map/notification/puzzle-discovery/map-waypoint/live-rig-import/duration-sync contract and ZIP integrity in {ARCHIVE}")
+    print(f"OK: verified {len(REQUIRED)} project files, Gradle Wrapper, save/map/notification/puzzle-discovery/map-waypoint/live-rig-import/duration-sync/packer-bundle contract and ZIP integrity in {ARCHIVE}")
     return 0
 
 

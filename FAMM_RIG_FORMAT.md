@@ -17,9 +17,12 @@ All PNGs must share the same transparent canvas and alignment. The packer crops 
 
 Install Pillow and run:
     python -m pip install pillow
-    python pack_famm_rig.py famm_source app/src/main/assets
+    python pack_famm_rig.py famm_source rig_output --bundle
 
-The packer writes famm_layers_atlas.webp and famm_rig.json. Layer names become independent rig layer IDs. The z value controls draw order.
+The output directory contains famm_layers_atlas.webp, famm_rig.json and famm_rig.zip.
+Import famm_rig.zip from the in-game Famm Gallery with the + RIG action.
+The ZIP contains exactly the two root-level manifest/atlas files accepted by Android.
+Layer names become independent rig layer IDs. The z value controls draw order.
 IDLE/LISTEN/TALK loop; other body clips play once unless changed in the generated manifest.
 
 The expressions block switches source rectangles for layers such as face/eyes while body motion continues. Supported expression names: NEUTRAL, SMILE, HAPPY, TALKING, THINKING, LAUGHING, SURPRISED, ANNOYED, WORRIED, SHY, CONFUSED.
