@@ -478,6 +478,12 @@ public final class LayeredCharacterRig {
     private static float clamp(float v, float min, float max) { return Math.max(min, Math.min(max, v)); }
     private static float clamp01(float v) { return clamp(v, 0f, 1f); }
 
+    /** Return a one-shot clip duration so the state machine can end on the final rig frame. */
+    public int getOneShotDurationMs(CharacterAnimator.Clip clip) {
+        Animation animation = clip == null ? null : animations.get(clip);
+        return animation == null || animation.loop ? 0 : animation.durationMs;
+    }
+
     public int getTextureId() { return textureId; }
     public float getCanvasAspect() { return canvasAspect; }
     public List<LayerFrame> getCurrentFrames() { return currentFrames; }

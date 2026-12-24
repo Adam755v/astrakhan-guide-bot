@@ -209,7 +209,8 @@ public final class GalleryActivity extends Activity {
         rigLp.setMargins(d(2), 0, d(5), 0);
         top.addView(addRig, rigLp);
 
-        TextView count = text(items.size() + " АРТОВ · " + countInstalledAnimations() + "/16 GIF", 8, muted, true);
+        String rigStatus = hasInstalledRig() ? " · RIG ✓" : "";
+        TextView count = text(items.size() + " АРТОВ · " + countInstalledAnimations() + "/16 GIF" + rigStatus, 8, muted, true);
         count.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
         top.addView(count, new LinearLayout.LayoutParams(0, -1, 1));
         root.addView(top, new LinearLayout.LayoutParams(-1, d(42)));
@@ -363,6 +364,12 @@ public final class GalleryActivity extends Activity {
         intent.setType("application/zip");
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         startActivityForResult(intent, REQUEST_RIG);
+    }
+
+    private boolean hasInstalledRig() {
+        File directory = new File(getFilesDir(), "famm_rig");
+        return new File(directory, "famm_rig.json").isFile()
+                && new File(directory, "famm_layers_atlas.webp").isFile();
     }
 
     private void importAnimations() {

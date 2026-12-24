@@ -78,6 +78,14 @@ public final class CharacterAnimator {
     }
 
     public synchronized Pose update(float dt) {
+        return update(dt, 0);
+    }
+
+    /** Optional rig duration keeps one-shot body clips aligned with their final atlas frame. */
+    public synchronized Pose update(float dt, int clipDurationOverrideMs) {
+        if (duration > 0f && clipDurationOverrideMs > 0) {
+            duration = Math.max(100, Math.min(600000, clipDurationOverrideMs)) / 1000f;
+        }
         elapsed += Math.max(0f, Math.min(dt, .05f));
         float t = elapsed;
         float wave = (float) Math.sin(t * 3.1f);

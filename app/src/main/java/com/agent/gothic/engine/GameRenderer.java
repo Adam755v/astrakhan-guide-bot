@@ -114,17 +114,19 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         lastFrame = now;
         world.update(input, dt);
         refreshUserLayeredRig(now);
-        CharacterAnimator.Pose pose = world.getAnimator().update(dt);
+        CharacterAnimator animator = world.getAnimator();
+        CharacterAnimator.Clip requestedClip = animator.getClip();
+        int rigDurationMs = layeredRig == null ? 0 : layeredRig.getOneShotDurationMs(requestedClip);
+        CharacterAnimator.Pose pose = animator.update(dt, rigDurationMs);
+        CharacterAnimator.Clip activeClip = animator.getClip();
         currentCharacterFrame = characterAtlas == null ? null
-                : characterAtlas.advance(world.getAnimator().getClip(), dt);
+                : characterAtlas.advance(activeClip, dt);
         currentLayerFrames = layeredRig == null ? null
-                : layeredRig.advance(world.getAnimator().getClip(),
-                        world.getAnimator().getExpression().name(), dt);
+                : layeredRig.advance(activeClip, animator.getExpression().name(), dt);
         if (animatedGif != null) {
-            CharacterAnimator.Clip clip = world.getAnimator().getClip();
-            if (clip != gifClip) {
-                gifClip = clip;
-                animatedGif.play(clip.name());
+            if (activeClip != gifClip) {
+                gifClip = activeClip;
+                animatedGif.play(activeClip.name());
             }
             animatedGif.update();
         }
