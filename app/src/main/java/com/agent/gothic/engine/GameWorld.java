@@ -316,6 +316,7 @@ public final class GameWorld {
         if (near(2.4f, 10.2f, 1.7f)) {
             bookInspected = true;
             announceStatus("Подсказка к алтарю записана в журнале.");
+            refreshSecretObjective();
             showDialogue(new String[]{
                     "На полях книги написано: «Память не исчезает — она прячется».",
                     "На следующей странице выведена последовательность: «Луна → Звезда → Ключ».",
@@ -388,7 +389,9 @@ public final class GameWorld {
         if (!secretOpen) return;
         int found = (paintingFound ? 1 : 0) + (memoryFound ? 1 : 0) + (spiritFreed ? 1 : 0);
         objective = found == 3
-                ? "Все воспоминания найдены. Реши загадку на алтаре."
+                ? (bookInspected
+                    ? "Все воспоминания найдены. Реши загадку на алтаре."
+                    : "Все воспоминания найдены. Прочти старую книгу в главном зале.")
                 : "Воспоминания тайной комнаты: " + found + " / 3.";
     }
 
@@ -555,7 +558,10 @@ public final class GameWorld {
             return memoriesReady ? "E · РЕШИТЬ ЗАГАДКУ" : "E · ОСМОТРЕТЬ АЛТАРЬ";
         }
         if (secretOpen && (near(16.2f, 4.3f, 1.8f) || near(17.1f, 7f, 1.7f) || near(15.7f, 9f, 1.7f))) return "E · ОСМОТРЕТЬ";
-        if (near(3.2f, 5.7f, 1.7f) || near(2.4f, 10.2f, 1.7f)) return "E · ОСМОТРЕТЬ";
+        if (near(2.4f, 10.2f, 1.7f)) {
+            return bookInspected ? "E · ПЕРЕЧИТАТЬ КНИГУ" : "E · ПРОЧИТАТЬ КНИГУ";
+        }
+        if (near(3.2f, 5.7f, 1.7f)) return "E · ОСМОТРЕТЬ";
         return "";
     }
 }

@@ -293,6 +293,9 @@ public final class GameHudView extends View {
                     && world.isMemoryFound() && world.isSpiritFreed();
             if (memoriesFound && !world.isRuneSolved()) {
                 drawMapMarker(c, map, 17.0f, 4.3f, 0xFFFFD66E);
+                if (!world.isBookInspected()) {
+                    drawMapMarker(c, map, 2.4f, 10.2f, 0xFFFFD66E);
+                }
             }
         }
 
@@ -449,7 +452,8 @@ public final class GameHudView extends View {
                         "• Проводи пальцем по правой части экрана, чтобы осмотреться.\n" +
                         "• Кнопка «БЕГ» ускоряет движение.\n" +
                         "• Кнопка «E» разговаривает с Фамм и исследует предметы.\n" +
-                        "• Значок книги сверху открывает журнал и карту.\n\n" +
+                        "• Значок книги сверху открывает журнал и карту.\n" +
+                        "• Старая книга в главном зале содержит подсказку к рунам; запись появится в журнале.\n\n" +
                         "Собери три печати, активируй зеркало, найди три воспоминания " +
                         "в тайной комнате и вернись к алтарю."
                 )
