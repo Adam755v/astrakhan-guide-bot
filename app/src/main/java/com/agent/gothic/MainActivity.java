@@ -63,8 +63,20 @@ public final class MainActivity extends Activity {
     }
 
     @Override public void onBackPressed() {
-        if (world != null && world.hasDialogue()) world.closeDialogue();
-        else if (world != null && !world.isMenu()) world.openPauseMenu();
-        else super.onBackPressed();
+        if (world == null) {
+            super.onBackPressed();
+        } else if (world.isJournalOpen()) {
+            world.closeJournal();
+        } else if (world.isPuzzleOpen()) {
+            world.closePuzzle();
+        } else if (world.hasDialogue()) {
+            world.closeDialogue();
+        } else if (world.isPaused()) {
+            world.resumeGame();
+        } else if (!world.isMenu()) {
+            world.openPauseMenu();
+        } else {
+            super.onBackPressed();
+        }
     }
 }
