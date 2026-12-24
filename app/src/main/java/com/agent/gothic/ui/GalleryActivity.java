@@ -200,17 +200,20 @@ public final class GalleryActivity extends Activity {
         gifLp.setMargins(d(2), 0, d(4), 0);
         top.addView(addGif, gifLp);
 
-        TextView addRig = text("＋ RIG", 10, pale, true);
+        boolean rigInstalled = hasInstalledRig();
+        TextView addRig = text(rigInstalled ? "RIG ✓" : "＋ RIG", 10, pale, true);
         addRig.setGravity(Gravity.CENTER);
         addRig.setPadding(d(9), d(9), d(9), d(9));
         addRig.setBackground(shape(0xFF39264B, 0xFF9C82C9, 12));
-        addRig.setOnClickListener(v -> importLayeredRig());
+        addRig.setOnClickListener(v -> {
+            if (hasInstalledRig()) showRigOptions();
+            else importLayeredRig();
+        });
         LinearLayout.LayoutParams rigLp = new LinearLayout.LayoutParams(-2, -2);
         rigLp.setMargins(d(2), 0, d(5), 0);
         top.addView(addRig, rigLp);
 
-        String rigStatus = hasInstalledRig() ? " · RIG ✓" : "";
-        TextView count = text(items.size() + " АРТОВ · " + countInstalledAnimations() + "/16 GIF" + rigStatus, 8, muted, true);
+        TextView count = text(items.size() + " АРТОВ · " + countInstalledAnimations() + "/16 GIF", 8, muted, true);
         count.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
         top.addView(count, new LinearLayout.LayoutParams(0, -1, 1));
         root.addView(top, new LinearLayout.LayoutParams(-1, d(42)));
@@ -356,6 +359,35 @@ public final class GalleryActivity extends Activity {
                             else if (which == 1) editMetadata(item);
                             else if (which == 2) confirmRemove(item);
                         }).show();
+    }
+
+    private void showRigOptions() {
+        new AlertDialog.Builder(this)
+                .setTitle("Пользовательский риг Famm")
+                .setItems(new String[]{"Заменить layered rig", "Удалить layered rig"}, (dialog, which) -> {
+                    if (which == 0) importLayeredRig();
+                    else if (which == 1) confirmRemoveRig();
+                })
+                .setNegativeButton("Отмена", null)
+                .show();
+    }
+
+    private void confirmRemoveRig() {
+        new AlertDialog.Builder(this)
+                .setTitle("Удалить пользовательский риг?")
+                .setMessage("Персонаж вернётся к стандартному портрету и доступным GIF-клипам. Галерея изображений и сохранение истории не изменятся.")
+                .setNegativeButton("Оставить риг", null)
+                .setPositiveButton("Удалить риг", (dialog, which) -> {
+                    File directory = new File(getFilesDir(), "famm_rig");
+                    deleteTree(directory);
+                    boolean removed = !directory.exists();
+                    Toast.makeText(this,
+                            removed ? "Пользовательский риг удалён."
+                                    : "Не удалось удалить риг.",
+                            Toast.LENGTH_LONG).show();
+                    buildScreen();
+                })
+                .show();
     }
 
     private void importLayeredRig() {

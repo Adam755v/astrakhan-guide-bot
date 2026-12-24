@@ -633,7 +633,16 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         LayeredCharacterRig replacement = LayeredCharacterRig.load(context);
         if (replacement == null || !replacement.uploadTexture()) {
             if (replacement != null) replacement.releaseTexture();
-            layeredRigVersion = version;
+            if (version == 0L) {
+                LayeredCharacterRig previous = layeredRig;
+                layeredRig = null;
+                currentLayerFrames = null;
+                layeredRigVersion = 0L;
+                if (previous != null) previous.releaseTexture();
+            } else {
+                // A failed non-empty install must not replace the last valid rig.
+                layeredRigVersion = version;
+            }
             return;
         }
 
