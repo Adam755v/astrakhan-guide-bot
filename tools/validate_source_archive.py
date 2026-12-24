@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 import zipfile
 
-ARCHIVE = Path("dist/Pandemonium-Native-Android-source-v0.43.0.zip")
+ARCHIVE = Path("dist/Pandemonium-Native-Android-source-v0.44.0.zip")
 REQUIRED = {
     "gradlew",
     "gradlew.bat",
@@ -18,6 +18,7 @@ REQUIRED = {
     "app/src/main/java/com/agent/gothic/MainActivity.java",
     "app/src/main/java/com/agent/gothic/engine/GameWorld.java",
     "app/src/main/java/com/agent/gothic/engine/WorldCollision.java",
+    "app/src/main/java/com/agent/gothic/engine/RunePuzzle.java",
     "app/src/main/java/com/agent/gothic/engine/GameRenderer.java",
     "app/src/main/java/com/agent/gothic/engine/AnimatedGifTexture.java",
     "app/src/main/java/com/agent/gothic/ui/GameHudView.java",
@@ -30,6 +31,7 @@ REQUIRED = {
     "app/src/main/java/com/agent/gothic/engine/CharacterRenderSource.java",
     "app/src/test/java/com/agent/gothic/engine/CharacterRenderSourceTest.java",
     "app/src/test/java/com/agent/gothic/engine/WorldCollisionTest.java",
+    "app/src/test/java/com/agent/gothic/engine/RunePuzzleTest.java",
     "pack_famm_rig.py",
     "README.md",
 }
@@ -170,6 +172,21 @@ def main() -> int:
                 "secretPassageRemainsClosedUntilMirrorUnlocksIt()",
                 "nonFiniteMovementCoordinatesAreRejected()",
             )
+            rig_contracts["app/src/main/java/com/agent/gothic/engine/GameWorld.java"] = (
+                "RunePuzzle.advance(puzzleIndex, rune)",
+                '.putInt("puzzle_index", puzzleIndex)',
+                'prefs.getInt("puzzle_index", 0)',
+            )
+            rig_contracts["app/src/main/java/com/agent/gothic/engine/RunePuzzle.java"] = (
+                "public static int advance(int progress, int selectedRune)",
+                "public static int clampProgress(int progress)",
+            )
+            rig_contracts["app/src/test/java/com/agent/gothic/engine/RunePuzzleTest.java"] = (
+                "correctSequenceAdvancesThroughAllThreeSteps()",
+                "wrongRuneReturnsResetSignal()",
+                "partialProgressCanBeRestoredAndContinued()",
+                "invalidSavedProgressIsClamped()",
+            )
             rig_contracts["app/src/main/java/com/agent/gothic/engine/CharacterAnimator.java"] = (
                 "update(float dt, int clipDurationOverrideMs)",
                 "clipDurationOverrideMs",
@@ -215,7 +232,7 @@ def main() -> int:
         print(f"ERROR: cannot read source archive: {error}", file=sys.stderr)
         return 1
 
-    print(f"OK: verified {len(REQUIRED)} project files, Gradle Wrapper, save/map/notification/puzzle-discovery/map-waypoint/live-rig-import/duration-sync/packer-bundle/GIF-fallback/OOM/rig-removal/animator-unit-test/packer-import-limits/render-source/reload-marker/rig-info/collision-geometry contract and ZIP integrity in {ARCHIVE}")
+    print(f"OK: verified {len(REQUIRED)} project files, Gradle Wrapper, save/map/notification/puzzle-discovery/map-waypoint/live-rig-import/duration-sync/packer-bundle/GIF-fallback/OOM/rig-removal/animator-unit-test/packer-import-limits/render-source/reload-marker/rig-info/collision-geometry/rune-progress contract and ZIP integrity in {ARCHIVE}")
     return 0
 
 

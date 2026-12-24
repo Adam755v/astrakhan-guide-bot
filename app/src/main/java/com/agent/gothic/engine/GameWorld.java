@@ -351,10 +351,9 @@ public final class GameWorld {
                 }, CharacterAnimator.Clip.THINK);
             } else {
                 puzzleOpen = true;
-                puzzleIndex = 0;
-                puzzleHint = bookInspected
-                        ? "Запись из книги сохранена в журнале."
-                        : "Подсказка спрятана в старой книге главного зала.";
+                puzzleIndex = RunePuzzle.clampProgress(puzzleIndex);
+                refreshPuzzleHint();
+                save();
                 animator.play(CharacterAnimator.Clip.INSPECT);
             }
             return;
@@ -388,18 +387,19 @@ public final class GameWorld {
 
     public synchronized void chooseRune(int rune) {
         if (!puzzleOpen) return;
-        int[] sequence = {2, 0, 1};
-        if (rune != sequence[puzzleIndex]) {
+        int nextProgress = RunePuzzle.advance(puzzleIndex, rune);
+        if (nextProgress < 0) {
             puzzleIndex = 0;
-            puzzleHint = bookInspected
-                    ? "Не совпало. Попробуй снова; запись есть в журнале."
-                    : "Не совпало. Подсказка находится в старой книге главного зала.";
+            refreshPuzzleHint();
             animator.play(CharacterAnimator.Clip.THINK);
+            save();
             return;
         }
-        puzzleIndex++;
-        if (puzzleIndex >= sequence.length) {
+
+        puzzleIndex = nextProgress;
+        if (RunePuzzle.isComplete(puzzleIndex)) {
             puzzleOpen = false;
+            puzzleIndex = 0;
             runeSolved = true;
             endingSeen = true;
             objective = "История завершена. Вернись к Фамм.";
@@ -408,12 +408,26 @@ public final class GameWorld {
                     "«Ты смог услышать то, что Пандемониум пытался забыть. Спасибо, Darling.»"}, CharacterAnimator.Clip.CELEBRATE);
             save();
         } else {
-            puzzleHint = "Верно. Осталось символов: " + (sequence.length - puzzleIndex) + ".";
+            refreshPuzzleHint();
+            save();
+        }
+    }
+
+    private void refreshPuzzleHint() {
+        if (!bookInspected) {
+            puzzleHint = puzzleIndex == 0
+                    ? "Подсказка спрятана в старой книге главного зала."
+                    : "Шаг " + puzzleIndex + " из 3. Подсказка находится в старой книге.";
+        } else if (puzzleIndex == 0) {
+            puzzleHint = "Запись из книги сохранена в журнале.";
+        } else {
+            puzzleHint = "Верно. Осталось символов: " + (3 - puzzleIndex) + ". Запись есть в журнале.";
         }
     }
 
     public synchronized void closePuzzle() {
         puzzleOpen = false;
+        save();
     }
 
     private boolean near(float x, float z, float range) {
@@ -466,6 +480,7 @@ public final class GameWorld {
                 .putBoolean("runes", runeSolved)
                 .putBoolean("ending", endingSeen)
                 .putBoolean("book_inspected", bookInspected)
+                .putInt("puzzle_index", puzzleIndex)
                 .putBoolean("has_progress", hasProgress)
                 .apply();
     }
@@ -501,8 +516,10 @@ public final class GameWorld {
         runeSolved = prefs.getBoolean("runes", false);
         endingSeen = prefs.getBoolean("ending", false);
         bookInspected = prefs.getBoolean("book_inspected", false);
+        puzzleIndex = RunePuzzle.clampProgress(prefs.getInt("puzzle_index", 0));
 
         if (runeSolved) {
+            puzzleIndex = 0;
             mirrorOpened = true;
             secretOpen = true;
             paintingFound = true;
