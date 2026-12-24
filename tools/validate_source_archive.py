@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 import zipfile
 
-ARCHIVE = Path("dist/Pandemonium-Native-Android-source-v0.26.0.zip")
+ARCHIVE = Path("dist/Pandemonium-Native-Android-source-v0.27.0.zip")
 REQUIRED = {
     "gradlew",
     "gradlew.bat",
@@ -18,7 +18,12 @@ REQUIRED = {
     "app/src/main/java/com/agent/gothic/MainActivity.java",
     "app/src/main/java/com/agent/gothic/engine/GameWorld.java",
     "app/src/main/java/com/agent/gothic/engine/GameRenderer.java",
+    "app/src/main/java/com/agent/gothic/engine/AnimatedGifTexture.java",
+    "app/src/main/java/com/agent/gothic/ui/GameHudView.java",
     "app/src/main/java/com/agent/gothic/ui/GalleryActivity.java",
+    "app/src/main/assets/famm_portrait.webp",
+    "app/src/main/assets/famm_dialogue.webp",
+    "app/src/main/assets/gallery/index.json",
     "README.md",
 }
 
@@ -46,6 +51,9 @@ def main() -> int:
                 or name.startswith(".gradle/")
                 or name.startswith("app/build/")
                 or name.startswith("dist/")
+                or "__pycache__/" in name
+                or name.endswith(".pyc")
+                or name.endswith(".DS_Store")
             ]
             if forbidden:
                 print("ERROR: source archive contains build/cache data:", file=sys.stderr)
@@ -56,7 +64,7 @@ def main() -> int:
         print(f"ERROR: cannot read source archive: {error}", file=sys.stderr)
         return 1
 
-    print(f"OK: verified {len(REQUIRED)} required project files in {ARCHIVE}")
+    print(f"OK: verified {len(REQUIRED)} required project files and excluded caches in {ARCHIVE}")
     return 0
 
 

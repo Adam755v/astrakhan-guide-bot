@@ -29,6 +29,11 @@ public final class GameWorld {
     private boolean runeSolved;
     private boolean endingSeen;
     private boolean hasProgress;
+    private float autosaveElapsed;
+    private float lastSavedX = 7f;
+    private float lastSavedZ = 8.6f;
+    private float lastSavedYaw = -(float)Math.PI / 2f;
+    private float lastSavedPitch;
     private int puzzleIndex;
     private boolean puzzleOpen;
     private String puzzleHint = "";
@@ -106,6 +111,42 @@ public final class GameWorld {
         journalOpen = false;
     }
 
+    /** Reset only story progress; control preferences and gallery imports live elsewhere. */
+    public synchronized void resetStory() {
+        prefs.edit().clear().putBoolean("native_spawn_close_v1", true).apply();
+
+        playerX = 7f;
+        playerZ = 8.6f;
+        yaw = -(float)Math.PI / 2f;
+        pitch = 0f;
+        menu = true;
+        paused = false;
+        journalOpen = false;
+        dialogueOpen = false;
+        dialogue = new String[0];
+        dialogueIndex = 0;
+        status = "Новая история готова. Пандемониум ждёт.";
+        objective = "Найди три древние печати и открой зеркало.";
+        sigilMask = 0;
+        mirrorOpened = false;
+        secretOpen = false;
+        paintingFound = false;
+        memoryFound = false;
+        spiritFreed = false;
+        runeSolved = false;
+        endingSeen = false;
+        hasProgress = false;
+        puzzleIndex = 0;
+        puzzleOpen = false;
+        puzzleHint = "";
+        autosaveElapsed = 0f;
+        lastSavedX = playerX;
+        lastSavedZ = playerZ;
+        lastSavedYaw = yaw;
+        lastSavedPitch = pitch;
+        animator.play(CharacterAnimator.Clip.IDLE);
+    }
+
     public synchronized boolean hasSavedProgress() { return hasProgress; }
     public synchronized boolean isMenu() { return menu; }
     public synchronized boolean isPaused() { return paused; }
@@ -163,6 +204,15 @@ public final class GameWorld {
             animator.play(CharacterAnimator.Clip.IDLE);
         }
         if (input.consumeInteract()) interact();
+
+        autosaveElapsed += Math.max(0f, Math.min(dt, .05f));
+        if (autosaveElapsed >= 4f) {
+            autosaveElapsed = 0f;
+            boolean positionChanged = distance(playerX, playerZ, lastSavedX, lastSavedZ) >= .35f;
+            boolean viewChanged = Math.abs(yaw - lastSavedYaw) >= .18f
+                    || Math.abs(pitch - lastSavedPitch) >= .10f;
+            if (positionChanged || viewChanged) save();
+        }
     }
 
     private void tryMove(float dx, float dz) {
@@ -377,6 +427,11 @@ public final class GameWorld {
     }
 
     public synchronized void save() {
+        autosaveElapsed = 0f;
+        lastSavedX = playerX;
+        lastSavedZ = playerZ;
+        lastSavedYaw = yaw;
+        lastSavedPitch = pitch;
         prefs.edit()
                 .putFloat("x", playerX).putFloat("z", playerZ).putFloat("yaw", yaw).putFloat("pitch", pitch)
                 .putInt("sigils", sigilMask)
@@ -436,6 +491,10 @@ public final class GameWorld {
                 || paintingFound || memoryFound || spiritFreed || runeSolved || endingSeen
                 || distance(playerX, playerZ, 7f, 8.6f) > .3f;
         hasProgress = prefs.getBoolean("has_progress", legacyProgress);
+        lastSavedX = playerX;
+        lastSavedZ = playerZ;
+        lastSavedYaw = yaw;
+        lastSavedPitch = pitch;
         refreshObjective();
     }
 

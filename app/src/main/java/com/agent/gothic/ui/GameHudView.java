@@ -29,6 +29,7 @@ public final class GameHudView extends View {
     private int sprintPointerId = -1;
     private float lookLastX, lookLastY;
     private final RectF startRect = new RectF();
+    private final RectF resetRect = new RectF();
     private final RectF galleryRect = new RectF();
     private final RectF tutorialRect = new RectF();
     private final RectF interactRect = new RectF();
@@ -123,32 +124,69 @@ public final class GameHudView extends View {
     }
 
     private void drawMenu(Canvas c) {
-        p.setColor(0xB9090412); c.drawRect(0,0,width,height,p);
+        p.setColor(0xB9090412);
+        c.drawRect(0, 0, width, height, p);
         drawFammPortrait(c, height * .12f, height * .90f, false);
+
+        float centerX = width * .38f;
         p.setTextAlign(Paint.Align.CENTER);
         p.setTypeface(android.graphics.Typeface.create("serif", android.graphics.Typeface.BOLD));
-        p.setTextSize(d(36)); p.setColor(0xFFFF76BD);
-        c.drawText("PANDÆMONIUM", width*.38f, height*.28f, p);
-        p.setTextSize(d(22)); p.setColor(0xFFF4D9EA);
-        c.drawText("THE MIRROR OF LOST MEMORIES", width*.38f, height*.28f+d(32), p);
-        p.setTextSize(d(11)); p.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        p.setTextSize(Math.min(d(36), height * .085f));
+        p.setColor(0xFFFF76BD);
+        c.drawText("PANDÆMONIUM", centerX, height * .25f, p);
+        p.setTextSize(Math.min(d(22), height * .052f));
+        p.setColor(0xFFF4D9EA);
+        c.drawText("THE MIRROR OF LOST MEMORIES", centerX, height * .25f + d(32), p);
+        p.setTextSize(d(11));
+        p.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         p.setColor(0xFFD7A2CF);
-        c.drawText("STORY EXPLORATION · NATIVE 3D", width*.38f, height*.28f+d(65), p);
-        startRect.set(width*.38f-d(142),height*.66f,width*.38f+d(142),height*.66f+d(54));
-        panel(c,startRect,0xF04C1E48,0xFFFFA9D6);
-        p.setColor(Color.WHITE);p.setTextSize(d(15));p.setTextAlign(Paint.Align.CENTER);
-        String primaryAction = world.hasSavedProgress() ? "ПРОДОЛЖИТЬ ИСТОРИЮ" : "НАЧАТЬ ИСТОРИЮ";
-        c.drawText(primaryAction,width*.38f,height*.66f+d(34),p);
-        galleryRect.set(width*.38f-d(142),height*.75f,width*.38f+d(142),height*.75f+d(46));
-        panel(c,galleryRect,0xD91B1230,0xFFB97CC8);
-        p.setColor(0xFFFFE7F5);p.setTextSize(d(13));p.setTextAlign(Paint.Align.CENTER);
-        c.drawText("ГАЛЕРЕЯ FAMM",galleryRect.centerX(),galleryRect.centerY()+d(4),p);
-        tutorialRect.set(width*.38f-d(142),height*.84f,width*.38f+d(142),height*.84f+d(42));
-        panel(c,tutorialRect,0xD91B1230,0xFF8F70AC);
-        p.setColor(0xFFE9DDF3);p.setTextSize(d(11));
-        c.drawText("КАК ИГРАТЬ",tutorialRect.centerX(),tutorialRect.centerY()+d(4),p);
-        p.setColor(0xFFC9B5D0);p.setTextSize(d(9));
-        c.drawText("NATIVE ANDROID · OPENGL ES 2.0",width*.38f,height*.96f,p);
+        c.drawText("STORY EXPLORATION · NATIVE 3D", centerX, height * .25f + d(65), p);
+
+        boolean hasSave = world.hasSavedProgress();
+        float buttonWidth = Math.min(width * .54f, d(284));
+        float buttonHeight = height * (hasSave ? .084f : .095f);
+        float gap = height * (hasSave ? .018f : .024f);
+        int count = hasSave ? 4 : 3;
+        float bottom = height * .95f;
+        float top = bottom - count * buttonHeight - (count - 1) * gap;
+        float left = centerX - buttonWidth * .5f;
+        float right = centerX + buttonWidth * .5f;
+
+        startRect.set(left, top, right, top + buttonHeight);
+        panel(c, startRect, 0xF04C1E48, 0xFFFFA9D6);
+        p.setColor(Color.WHITE);
+        p.setTextSize(Math.min(d(15), buttonHeight * .38f));
+        p.setTextAlign(Paint.Align.CENTER);
+        c.drawText(hasSave ? "ПРОДОЛЖИТЬ ИСТОРИЮ" : "НАЧАТЬ ИСТОРИЮ",
+                startRect.centerX(), startRect.centerY() + d(5), p);
+
+        float nextTop = top + buttonHeight + gap;
+        resetRect.setEmpty();
+        if (hasSave) {
+            resetRect.set(left, nextTop, right, nextTop + buttonHeight);
+            panel(c, resetRect, 0xD92A1B3A, 0xFFB97CC8);
+            p.setColor(0xFFFFE7F5);
+            p.setTextSize(Math.min(d(13), buttonHeight * .34f));
+            c.drawText("НАЧАТЬ ЗАНОВО", resetRect.centerX(), resetRect.centerY() + d(4), p);
+            nextTop += buttonHeight + gap;
+        }
+
+        galleryRect.set(left, nextTop, right, nextTop + buttonHeight);
+        panel(c, galleryRect, 0xD91B1230, 0xFFB97CC8);
+        p.setColor(0xFFFFE7F5);
+        p.setTextSize(Math.min(d(13), buttonHeight * .34f));
+        c.drawText("ГАЛЕРЕЯ FAMM", galleryRect.centerX(), galleryRect.centerY() + d(4), p);
+
+        nextTop += buttonHeight + gap;
+        tutorialRect.set(left, nextTop, right, nextTop + buttonHeight);
+        panel(c, tutorialRect, 0xD91B1230, 0xFF8F70AC);
+        p.setColor(0xFFE9DDF3);
+        p.setTextSize(Math.min(d(12), buttonHeight * .32f));
+        c.drawText("КАК ИГРАТЬ", tutorialRect.centerX(), tutorialRect.centerY() + d(4), p);
+
+        p.setColor(0xFFC9B5D0);
+        p.setTextSize(d(9));
+        c.drawText("NATIVE ANDROID · OPENGL ES 2.0", centerX, height * .985f, p);
     }
 
     private void drawHud(Canvas c) {
@@ -343,6 +381,18 @@ public final class GameHudView extends View {
         c.drawText("СОХРАНИТЬ И В МЕНЮ",returnMenuRect.centerX(),returnMenuRect.centerY()+d(4),p);
     }
 
+    private void confirmResetStory() {
+        new AlertDialog.Builder(getContext())
+                .setTitle("Начать новую историю?")
+                .setMessage("Текущий игровой прогресс будет удалён. Галерея, импортированные изображения и настройки управления сохранятся.")
+                .setNegativeButton("ОСТАВИТЬ СОХРАНЕНИЕ", null)
+                .setPositiveButton("НАЧАТЬ ЗАНОВО", (dialog, which) -> {
+                    world.resetStory();
+                    invalidate();
+                })
+                .show();
+    }
+
     private void showTutorialDialog() {
         new AlertDialog.Builder(getContext())
                 .setTitle("Как играть")
@@ -458,6 +508,8 @@ public final class GameHudView extends View {
             if (action == MotionEvent.ACTION_UP) {
                 if (startRect.contains(event.getX(), event.getY())) {
                     world.startGame();
+                } else if (resetRect.contains(event.getX(), event.getY())) {
+                    confirmResetStory();
                 } else if (galleryRect.contains(event.getX(), event.getY())) {
                     getContext().startActivity(new Intent(getContext(), com.agent.gothic.ui.GalleryActivity.class));
                 } else if (tutorialRect.contains(event.getX(), event.getY())) {

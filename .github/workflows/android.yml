@@ -37,7 +37,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Pandemonium-Native-Android-debug-v0.26.0
+          name: Pandemonium-Native-Android-debug-v0.27.0
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
@@ -46,14 +46,14 @@ jobs:
       - name: Package Android Studio source project
         run: |
           mkdir -p dist
-          zip -qr dist/Pandemonium-Native-Android-source-v0.26.0.zip . \
-            -x ".git/*" ".gradle/*" "app/build/*" "dist/*"
+          zip -qr dist/Pandemonium-Native-Android-source-v0.27.0.zip . \
+            -x ".git/*" ".gradle/*" "app/build/*" "dist/*" "__pycache__/*" "*.pyc" "*/__pycache__/*"
       - name: Validate source project archive
         run: python tools/validate_source_archive.py
       - name: Upload source project
         uses: actions/upload-artifact@v4
         with:
-          name: Pandemonium-Native-Android-source-v0.26.0
-          path: dist/Pandemonium-Native-Android-source-v0.26.0.zip
+          name: Pandemonium-Native-Android-source-v0.27.0
+          path: dist/Pandemonium-Native-Android-source-v0.27.0.zip
           if-no-files-found: error
           retention-days: 14
