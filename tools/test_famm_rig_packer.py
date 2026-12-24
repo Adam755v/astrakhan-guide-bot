@@ -103,7 +103,7 @@ def expect_packer_failure(source: Path, output: Path, expected: str, frame_ms=10
 
 def write_frame(path: Path, rect, color, size=(64, 96)) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    image = Image.new("RGBA", (64, 96), (0, 0, 0, 0))
+    image = Image.new("RGBA", size, (0, 0, 0, 0))
     ImageDraw.Draw(image).rectangle(rect, fill=color)
     image.save(path, format="PNG")
 
