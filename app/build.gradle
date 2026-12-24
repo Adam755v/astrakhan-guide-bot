@@ -8,8 +8,8 @@ android {
         applicationId 'com.agent.gothic'
         minSdk 24
         targetSdk 35
-        versionCode 27
-        versionName '0.24.0'
+        versionCode 28
+        versionName '0.24.1'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

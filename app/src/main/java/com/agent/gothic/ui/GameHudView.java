@@ -145,7 +145,7 @@ public final class GameHudView extends View {
         p.setTextSize(d(10));p.setColor(0xFFFF9BD1);
         c.drawText("PANDÆMONIUM  ·  FAMM SOULE",d(26),d(28),p);
         p.setTextSize(d(12));p.setColor(Color.WHITE);
-        c.drawText(world.getObjective(),d(26),d(47),p);
+        c.drawText(ellipsize(world.getObjective(), width - d(170)),d(26),d(47),p);
         journalRect.set(width-d(100),d(16),width-d(62),d(52));
         panel(c,journalRect,0xFF302044,0xFFB97CC8);
         p.setTextAlign(Paint.Align.CENTER);p.setTextSize(d(17));p.setColor(0xFFFFE7F5);
@@ -174,15 +174,66 @@ public final class GameHudView extends View {
             p.setColor(0xFFFFD8EF);p.setTextSize(d(10));p.setTextAlign(Paint.Align.CENTER);
             c.drawText(prompt,pr.centerX(),pr.centerY()+d(4),p);
         }
+        drawMiniMap(c);
+    }
+
+    private String ellipsize(String value, float maxWidth) {
+        if (value == null || maxWidth <= 0f) return "";
+        if (p.measureText(value) <= maxWidth) return value;
+        String suffix = "…";
+        int end = value.length();
+        while (end > 0 && p.measureText(value.substring(0, end) + suffix) > maxWidth) end--;
+        return end > 0 ? value.substring(0, end) + suffix : suffix;
+    }
+
+    private void drawMiniMap(Canvas c) {
         RectF mini = new RectF(width-d(120),d(70),width-d(14),d(142));
         panel(c,mini,0xB9150D20,0x777B4C86);
-        p.setColor(0xFF9E7BA4);p.setStrokeWidth(d(1));p.setStyle(Paint.Style.STROKE);
-        c.drawRect(mini.left+d(10),mini.top+d(10),mini.right-d(10),mini.bottom-d(10),p);
-        p.setStyle(Paint.Style.FILL);p.setColor(0xFFFF8EC9);
-        c.drawCircle(mini.left+d(42),mini.top+d(45),d(4),p);
-        p.setColor(0xFFE8B4F1);c.drawCircle(mini.left+d(69),mini.top+d(30),d(3),p);
-        p.setTextSize(d(8));p.setTextAlign(Paint.Align.LEFT);p.setColor(0xFFD7C1DF);
-        c.drawText("ПЕЧАТИ "+world.getSigilCount()+"/3",mini.left+d(8),mini.bottom-d(5),p);
+        RectF map = new RectF(mini.left+d(10),mini.top+d(9),mini.right-d(10),mini.bottom-d(17));
+
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(d(1));
+        p.setColor(0xFF9E7BA4);
+        c.drawRect(map,p);
+        p.setStyle(Paint.Style.FILL);
+
+        float[][] seals = {{2.5f,8.4f},{11.2f,9.6f},{10.8f,3.0f}};
+        for (int i=0;i<seals.length;i++) {
+            if (world.isSigilCollected(i)) continue;
+            float sx = map.left + (seals[i][0] / 18f) * map.width();
+            float sy = map.bottom - (seals[i][1] / 14f) * map.height();
+            p.setColor(0xFFFF8EC9);
+            c.drawCircle(sx,sy,d(2.5f),p);
+        }
+
+        if (world.isMirrorOpened()) {
+            float mx = map.left + (12.4f / 18f) * map.width();
+            float my = map.bottom - (2.1f / 14f) * map.height();
+            p.setColor(0xFFB7A0FF);
+            c.drawCircle(mx,my,d(2.5f),p);
+        }
+
+        float px = map.left + (Math.max(0f,Math.min(18f,world.getPlayerX())) / 18f) * map.width();
+        float py = map.bottom - (Math.max(0f,Math.min(14f,world.getPlayerZ())) / 14f) * map.height();
+        float yaw = world.getYaw();
+        float tipX = px + (float)Math.cos(yaw) * d(5);
+        float tipY = py - (float)Math.sin(yaw) * d(5);
+        float backX = px - (float)Math.cos(yaw) * d(3);
+        float backY = py + (float)Math.sin(yaw) * d(3);
+        float wingX = (float)Math.sin(yaw) * d(3.2f);
+        float wingY = (float)Math.cos(yaw) * d(3.2f);
+        Path arrow = new Path();
+        arrow.moveTo(tipX,tipY);
+        arrow.lineTo(backX-wingX,backY-wingY);
+        arrow.lineTo(backX+wingX,backY+wingY);
+        arrow.close();
+        p.setColor(Color.WHITE);
+        c.drawPath(arrow,p);
+
+        p.setTextSize(d(8));
+        p.setTextAlign(Paint.Align.LEFT);
+        p.setColor(0xFFD7C1DF);
+        c.drawText("ПЕЧАТИ "+world.getSigilCount()+"/3",mini.left+d(8),mini.bottom-d(4),p);
     }
 
     private void drawJoystick(Canvas c) {
