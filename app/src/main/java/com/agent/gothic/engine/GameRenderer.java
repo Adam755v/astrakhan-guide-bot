@@ -123,7 +123,8 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
                 : characterAtlas.advance(activeClip, dt);
         currentLayerFrames = layeredRig == null ? null
                 : layeredRig.advance(activeClip, animator.getExpression().name(), dt);
-        if (animatedGif != null) {
+        boolean layeredRigOwnsClip = layeredRig != null && layeredRig.hasAnimation(activeClip);
+        if (animatedGif != null && !layeredRigOwnsClip) {
             if (activeClip != gifClip) {
                 gifClip = activeClip;
                 animatedGif.play(activeClip.name());

@@ -539,6 +539,13 @@ public final class GalleryActivity extends Activity {
             File atlas = new File(staging, "famm_layers_atlas.webp");
             if (!validateRigBundle(manifest, atlas)) return false;
 
+            File revision = new File(staging, ".rig_version");
+            try (FileOutputStream marker = new FileOutputStream(revision)) {
+                marker.write(Long.toString(System.nanoTime()).getBytes("UTF-8"));
+                marker.flush();
+            }
+            if (revision.length() == 0L) return false;
+
             deleteTree(backup);
             boolean movedOld = false;
             if (installed.exists()) {

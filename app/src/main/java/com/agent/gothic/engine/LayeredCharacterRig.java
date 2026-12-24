@@ -32,6 +32,7 @@ public final class LayeredCharacterRig {
     private static final String MANIFEST = "famm_rig.json";
     private static final String USER_ATLAS = "famm_layers_atlas.webp";
     private static final String USER_RIG_DIRECTORY = "famm_rig";
+    private static final String USER_RIG_VERSION_MARKER = ".rig_version";
 
     public static final class LayerFrame {
         public final String id;
@@ -138,6 +139,19 @@ public final class LayeredCharacterRig {
         File manifest = new File(directory, MANIFEST);
         File atlas = new File(directory, USER_ATLAS);
         if (!manifest.isFile() || !atlas.isFile()) return 0L;
+        File marker = new File(directory, USER_RIG_VERSION_MARKER);
+        if (marker.isFile() && marker.length() > 0L && marker.length() <= 64L) {
+            try (InputStream input = new FileInputStream(marker)) {
+                byte[] bytes = new byte[64];
+                int count = input.read(bytes);
+                if (count > 0) {
+                    long revision = Long.parseLong(new String(bytes, 0, count, "UTF-8").trim());
+                    if (revision != 0L) return revision;
+                }
+            } catch (Exception ignored) {
+                // Older or damaged markers fall back to the content file stamp below.
+            }
+        }
         long value = manifest.lastModified() * 31L + manifest.length() * 17L
                 + atlas.lastModified() * 13L + atlas.length();
         return value == 0L ? 1L : value;

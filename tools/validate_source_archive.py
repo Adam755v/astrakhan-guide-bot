@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 import zipfile
 
-ARCHIVE = Path("dist/Pandemonium-Native-Android-source-v0.39.0.zip")
+ARCHIVE = Path("dist/Pandemonium-Native-Android-source-v0.40.0.zip")
 REQUIRED = {
     "gradlew",
     "gradlew.bat",
@@ -113,12 +113,15 @@ def main() -> int:
                     "installedRigVersion(Context context)",
                     "new FileInputStream(userManifest)",
                     "USER_ATLAS.equals(atlasPath)",
+                    "USER_RIG_VERSION_MARKER",
+                    "getBytes(\"UTF-8\")",
                     "releaseTexture()",
                 ),
                 "app/src/main/java/com/agent/gothic/engine/GameRenderer.java": (
                     "refreshUserLayeredRig(long nowNs)",
                     "LayeredCharacterRig.installedRigVersion(context)",
                     "hasAnimation(world.getAnimator().getClip())",
+                    "layeredRigOwnsClip",
                 ),
             }
             rig_contracts["app/src/main/java/com/agent/gothic/engine/LayeredCharacterRig.java"] += (
@@ -193,7 +196,7 @@ def main() -> int:
         print(f"ERROR: cannot read source archive: {error}", file=sys.stderr)
         return 1
 
-    print(f"OK: verified {len(REQUIRED)} project files, Gradle Wrapper, save/map/notification/puzzle-discovery/map-waypoint/live-rig-import/duration-sync/packer-bundle/GIF-fallback/OOM/rig-removal/animator-unit-test/packer-import-limits/render-source-contract and ZIP integrity in {ARCHIVE}")
+    print(f"OK: verified {len(REQUIRED)} project files, Gradle Wrapper, save/map/notification/puzzle-discovery/map-waypoint/live-rig-import/duration-sync/packer-bundle/GIF-fallback/OOM/rig-removal/animator-unit-test/packer-import-limits/render-source/reload-marker contract and ZIP integrity in {ARCHIVE}")
     return 0
 
 

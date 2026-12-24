@@ -1,6 +1,6 @@
 # Pandæmonium: Mirror of Memories — Native Android game
 
-**Version:** 0.39.0  
+**Version:** 0.40.0  
 **Application ID:** `com.agent.gothic`  
 **Platform:** Android 7.0+ (API 24+)  
 **Engine:** Java 17 + OpenGL ES 2.0
@@ -55,6 +55,7 @@ Select multiple GIF files at once. The app validates each file, copies it unchan
 - JUnit tests cover rig-authored gesture timing, the built-in fallback duration, and looping clips that must not auto-stop.
 - Layered-rig clips take priority when present; separately imported GIFs fill only clips missing from the rig. A missing or memory-heavy rig falls back cleanly to GIF/portrait rendering.
 - A single render-source resolver selects both the texture and drawing path; JUnit tests cover rig/GIF/flipbook/portrait priority so UV coordinates cannot be taken from a different atlas.
+- GIF frame decoding pauses while the layered rig owns the active clip. An install revision marker guarantees reliable hot reload even when replacement bundles have identical file sizes.
 - Filter still images by category and open them fullscreen.
 - Edit title, creator, source, category and permission notes for imported still images.
 - Remove gallery entries without deleting the original device file.
