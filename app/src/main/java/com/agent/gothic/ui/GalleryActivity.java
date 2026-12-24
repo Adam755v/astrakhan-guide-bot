@@ -364,12 +364,84 @@ public final class GalleryActivity extends Activity {
     private void showRigOptions() {
         new AlertDialog.Builder(this)
                 .setTitle("Пользовательский риг Famm")
-                .setItems(new String[]{"Заменить layered rig", "Удалить layered rig"}, (dialog, which) -> {
-                    if (which == 0) importLayeredRig();
-                    else if (which == 1) confirmRemoveRig();
+                .setItems(new String[]{"Состав layered rig", "Заменить layered rig", "Удалить layered rig"}, (dialog, which) -> {
+                    if (which == 0) showRigInfo();
+                    else if (which == 1) importLayeredRig();
+                    else if (which == 2) confirmRemoveRig();
                 })
                 .setNegativeButton("Отмена", null)
                 .show();
+    }
+
+    private void showRigInfo() {
+        File directory = new File(getFilesDir(), "famm_rig");
+        File manifestFile = new File(directory, "famm_rig.json");
+        File atlasFile = new File(directory, "famm_layers_atlas.webp");
+        try (InputStream input = new FileInputStream(manifestFile)) {
+            JSONObject manifest = new JSONObject(readText(input));
+            StringBuilder details = new StringBuilder();
+            details.append("Canvas aspect: ")
+                    .append(String.format(Locale.ROOT, "%.3f", manifest.optDouble("canvasAspect", 0)))
+                    .append("\n");
+
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            try (InputStream atlasInput = new FileInputStream(atlasFile)) {
+                BitmapFactory.decodeStream(atlasInput, null, bounds);
+            }
+            details.append("Атлас: ").append(bounds.outWidth).append(" × ").append(bounds.outHeight)
+                    .append(" px · ")
+                    .append(String.format(Locale.ROOT, "%.2f MiB", atlasFile.length() / (1024.0 * 1024.0)))
+                    .append("\n\n");
+
+            JSONArray layers = manifest.optJSONArray("layers");
+            details.append("СЛОИ · ").append(layers == null ? 0 : layers.length()).append("\n");
+            if (layers != null) {
+                for (int i = 0; i < layers.length(); i++) {
+                    JSONObject layer = layers.optJSONObject(i);
+                    if (layer == null) continue;
+                    details.append("• ").append(layer.optString("id", "?"))
+                            .append(" · z=").append(layer.optDouble("z", 0)).append("\n");
+                }
+            }
+
+            JSONObject animations = manifest.optJSONObject("animations");
+            details.append("\nКЛИПЫ\n");
+            if (animations == null || animations.length() == 0) {
+                details.append("Нет анимаций.\n");
+            } else {
+                Iterator<String> clips = animations.keys();
+                while (clips.hasNext()) {
+                    String name = clips.next();
+                    JSONObject animation = animations.optJSONObject(name);
+                    if (animation == null) continue;
+                    JSONArray frames = animation.optJSONArray("frames");
+                    details.append("• ").append(name)
+                            .append(" · ").append(animation.optInt("durationMs", 0)).append(" ms")
+                            .append(" · ").append(frames == null ? 0 : frames.length()).append(" кадров")
+                            .append(animation.optBoolean("loop", false) ? " · loop" : "")
+                            .append("\n");
+                }
+            }
+
+            JSONObject expressions = manifest.optJSONObject("expressions");
+            details.append("\nВЫРАЖЕНИЯ\n");
+            if (expressions == null || expressions.length() == 0) {
+                details.append("Нет отдельных выражений.\n");
+            } else {
+                Iterator<String> names = expressions.keys();
+                while (names.hasNext()) details.append("• ").append(names.next()).append("\n");
+            }
+
+            new AlertDialog.Builder(this)
+                    .setTitle("Состав layered rig")
+                    .setMessage(details.toString())
+                    .setPositiveButton("Закрыть", null)
+                    .setNeutralButton("Заменить", (dialog, which) -> importLayeredRig())
+                    .show();
+        } catch (Exception error) {
+            Toast.makeText(this, "Не удалось прочитать manifest рига.", Toast.LENGTH_LONG).show();
+        }
     }
 
     private void confirmRemoveRig() {
