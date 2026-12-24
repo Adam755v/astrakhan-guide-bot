@@ -137,7 +137,8 @@ public final class GameHudView extends View {
         startRect.set(width*.38f-d(142),height*.66f,width*.38f+d(142),height*.66f+d(54));
         panel(c,startRect,0xF04C1E48,0xFFFFA9D6);
         p.setColor(Color.WHITE);p.setTextSize(d(15));p.setTextAlign(Paint.Align.CENTER);
-        c.drawText("НАЧАТЬ ИСТОРИЮ",width*.38f,height*.66f+d(34),p);
+        String primaryAction = world.hasSavedProgress() ? "ПРОДОЛЖИТЬ ИСТОРИЮ" : "НАЧАТЬ ИСТОРИЮ";
+        c.drawText(primaryAction,width*.38f,height*.66f+d(34),p);
         galleryRect.set(width*.38f-d(142),height*.75f,width*.38f+d(142),height*.75f+d(46));
         panel(c,galleryRect,0xD91B1230,0xFFB97CC8);
         p.setColor(0xFFFFE7F5);p.setTextSize(d(13));p.setTextAlign(Paint.Align.CENTER);

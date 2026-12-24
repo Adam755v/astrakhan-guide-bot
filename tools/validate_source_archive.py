@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 import zipfile
 
-ARCHIVE = Path("dist/Pandemonium-Native-Android-source-v0.25.5.zip")
+ARCHIVE = Path("dist/Pandemonium-Native-Android-source-v0.26.0.zip")
 REQUIRED = {
     "gradlew",
     "gradlew.bat",

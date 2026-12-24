@@ -28,6 +28,7 @@ public final class GameWorld {
     private boolean spiritFreed;
     private boolean runeSolved;
     private boolean endingSeen;
+    private boolean hasProgress;
     private int puzzleIndex;
     private boolean puzzleOpen;
     private String puzzleHint = "";
@@ -38,13 +39,40 @@ public final class GameWorld {
     }
 
     public synchronized void startGame() {
+        boolean resuming = hasProgress;
         menu = false;
         paused = false;
-        showDialogue(new String[]{
-                "«Ну здравствуй, Darling. Добро пожаловать в Пандемониум.»",
-                "«Не стой у входа. Здесь даже стены умеют хранить секреты.»",
-                "«Осмотрись. Найди три печати света — они откроют путь к зеркалу.»"
-        }, CharacterAnimator.Clip.GREET);
+        hasProgress = true;
+
+        if (resuming) {
+            refreshObjective();
+            String[] lines;
+            if (runeSolved) {
+                lines = new String[]{
+                        "«С возвращением. Пандемониум помнит, что ты для него сделал.»",
+                        "«История уже завершена. Можешь осмотреть зал и поговорить со мной.»"
+                };
+            } else if (secretOpen) {
+                lines = new String[]{
+                        "«С возвращением в тайную комнату.»",
+                        "«Текущая цель: " + objective + "»"
+                };
+            } else {
+                lines = new String[]{
+                        "«С возвращением. Я сохранила твой прогресс.»",
+                        "«Печати найдены: " + getSigilCount() + " из 3.»",
+                        "«Текущая цель: " + objective + "»"
+                };
+            }
+            showDialogue(lines, CharacterAnimator.Clip.LISTEN);
+        } else {
+            showDialogue(new String[]{
+                    "«Ну здравствуй, Darling. Добро пожаловать в Пандемониум.»",
+                    "«Не стой у входа. Здесь даже стены умеют хранить секреты.»",
+                    "«Осмотрись. Найди три печати света — они откроют путь к зеркалу.»"
+            }, CharacterAnimator.Clip.GREET);
+        }
+        save();
     }
 
     public synchronized void openPauseMenu() {
@@ -78,6 +106,7 @@ public final class GameWorld {
         journalOpen = false;
     }
 
+    public synchronized boolean hasSavedProgress() { return hasProgress; }
     public synchronized boolean isMenu() { return menu; }
     public synchronized boolean isPaused() { return paused; }
     public synchronized boolean isJournalOpen() { return journalOpen; }
@@ -358,6 +387,7 @@ public final class GameWorld {
                 .putBoolean("spirit", spiritFreed)
                 .putBoolean("runes", runeSolved)
                 .putBoolean("ending", endingSeen)
+                .putBoolean("has_progress", hasProgress)
                 .apply();
     }
 
@@ -366,19 +396,61 @@ public final class GameWorld {
         playerZ = prefs.getFloat("z", playerZ);
         yaw = prefs.getFloat("yaw", yaw);
         pitch = prefs.getFloat("pitch", pitch);
+
+        if (!Float.isFinite(playerX) || !Float.isFinite(playerZ)
+                || playerX < .55f || playerX > 18.1f || playerZ < .55f || playerZ > 13.2f) {
+            playerX = 7f;
+            playerZ = 8.6f;
+        }
+        if (!Float.isFinite(yaw)) yaw = -(float) Math.PI / 2f;
+        if (!Float.isFinite(pitch)) pitch = 0f;
+        pitch = Math.max(-.48f, Math.min(.48f, pitch));
+
         if (!prefs.getBoolean("native_spawn_close_v1", false)) {
             playerX = 7f;
             playerZ = 8.6f;
             prefs.edit().putBoolean("native_spawn_close_v1", true).apply();
         }
-        sigilMask = prefs.getInt("sigils", prefs.getInt("elixirs", 0));
+
+        sigilMask = prefs.getInt("sigils", prefs.getInt("elixirs", 0)) & 0x7;
         mirrorOpened = prefs.getBoolean("mirror", false);
-        secretOpen = prefs.getBoolean("secret", false);
+        secretOpen = prefs.getBoolean("secret", mirrorOpened);
+        mirrorOpened = mirrorOpened || secretOpen;
         paintingFound = prefs.getBoolean("painting", false);
         memoryFound = prefs.getBoolean("memory", false);
         spiritFreed = prefs.getBoolean("spirit", false);
         runeSolved = prefs.getBoolean("runes", false);
         endingSeen = prefs.getBoolean("ending", false);
+
+        if (runeSolved) {
+            mirrorOpened = true;
+            secretOpen = true;
+            paintingFound = true;
+            memoryFound = true;
+            spiritFreed = true;
+            endingSeen = true;
+        }
+
+        // Older app versions did not store an explicit story-progress marker.
+        boolean legacyProgress = sigilMask != 0 || mirrorOpened || secretOpen
+                || paintingFound || memoryFound || spiritFreed || runeSolved || endingSeen
+                || distance(playerX, playerZ, 7f, 8.6f) > .3f;
+        hasProgress = prefs.getBoolean("has_progress", legacyProgress);
+        refreshObjective();
+    }
+
+    private void refreshObjective() {
+        if (runeSolved) {
+            objective = "История завершена. Вернись к Фамм.";
+        } else if (secretOpen) {
+            refreshSecretObjective();
+        } else if (getSigilCount() == 3) {
+            objective = "Все три печати собраны. Активируй зеркало.";
+        } else if (getSigilCount() > 0) {
+            objective = "Печати: " + getSigilCount() + " / 3. Найди старое зеркало.";
+        } else {
+            objective = "Найди три древние печати и открой зеркало.";
+        }
     }
 
     public synchronized String getPrompt() {
